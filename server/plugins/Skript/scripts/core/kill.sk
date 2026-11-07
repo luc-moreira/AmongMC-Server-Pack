@@ -27,6 +27,7 @@ on attack attempt:
     if attacker's gamemode is creative:
         stop
     cancel event
+    stop #debugging
     if {game.state} is not "running":
         stop
     if {game.impostors::*} does not contain attacker:
