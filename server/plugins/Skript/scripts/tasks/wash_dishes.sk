@@ -1,6 +1,6 @@
 function wash_dishes(p: player, step: number):
 
-    set {_inv} to chest inventory with 5 rows named "&6%getTr("taskname.wash_dishes")%"
+    set {_inv} to chest inventory with 5 rows named getTr("taskname.wash_dishes")
 
     delete {dish.detergent.%uuid of {_p}%}
     delete {dish.total.%uuid of {_p}%}
@@ -60,13 +60,13 @@ function wash_dishes(p: player, step: number):
         set {_type} to random integer between 1 and 5
 
         if {_type} = 1:
-            set {_item} to trident named getTr("task.dirtyFork")
+            set {_item} to trident named getTr("task.dirtyFork") with item flag hide attributes
 
         else if {_type} = 2:
-            set {_item} to iron shovel named getTr("task.dirtySpoon")
+            set {_item} to iron shovel named getTr("task.dirtySpoon") with item flag hide attributes
 
         else if {_type} = 3:
-            set {_item} to iron sword named getTr("task.dirtyKnife")
+            set {_item} to iron sword named getTr("task.dirtyKnife") with item flag hide attributes
 
         else if {_type} = 4:
             set {_item} to bowl named getTr("task.dirtyPlate")
@@ -86,7 +86,7 @@ on inventory click:
     if holder of event-inventory is set:
         stop
 
-    if name of event-inventory is not "&6%getTr("taskname.wash_dishes")%":
+    if name of event-inventory is not getTr("taskname.wash_dishes"):
         stop
 
     if click type is left mouse button with shift or right mouse button with shift or double click using mouse:
@@ -221,6 +221,6 @@ on inventory click:
 
 on inventory close:
 
-    if name of event-inventory is "&6%getTr("taskname.wash_dishes")%":
+    if name of event-inventory is getTr("taskname.wash_dishes"):
         if player's cursor slot is not air:
             set player's cursor slot to air

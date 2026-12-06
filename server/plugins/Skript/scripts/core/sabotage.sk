@@ -23,8 +23,8 @@ function startLightsSabotage():
 
     loop 5 times:
         set {_n} to random integer between 1 and 5
-        set {_z} to 206 - {_n} + 1
-        execute console command "setblock 129 -58 %{_z}% minecraft:lever[face=wall,facing=west,powered=true]"
+        set {_z} to 207 - {_n}
+        set block at location(129, -58, {_z}, world("amongmc")) to minecraft:lever[face=wall;facing=west;powered=true]
 
     set {lights.panel} to location(129, -58, 204, world("amongmc"))
 
@@ -33,7 +33,10 @@ function startLightsSabotage():
         updateScoreboard(loop-player)
 
         if loop-player is not in {game.impostors::*}:
-            execute console command "effect give %loop-player% minecraft:blindness infinite 0 true"
+            apply potion effect of blindness 1 to loop-player for 999999 seconds
+            hide particles for loop-player's blindness potion effect
+            hide icon for loop-player's blindness potion effect
+            make blindness potion effect of loop-player permanent
 
 
 function startReactorSabotage():
@@ -81,13 +84,13 @@ function finishLightsSabotage():
     set {sabotage.lights.active} to false
 
     loop 5 times:
-        set {_z} to 206 - loop-number + 1
-        execute console command "setblock 129 -58 %{_z}% minecraft:lever[face=wall,facing=west,powered=false]"
+        set {_z} to 207 - loop-number
+        set block at location(129, -58, {_z}, world("amongmc")) to minecraft:lever[face=wall;facing=west;powered=false]
 
     delete {lights.panel}
 
     loop all players:
-        execute console command "effect clear %loop-player% minecraft:blindness"
+        remove blindness from loop-player
         updateCompass(loop-player)
         updateScoreboard(loop-player)
 
@@ -141,6 +144,9 @@ function finishReactorSabotage():
             onSabotageFix(loop-value, "reactor")
 
     loop {sabotage.reactor.rightPlayers::*}:
+        # a player who stood on both plates is credited only once
+        if {sabotage.reactor.leftPlayers::*} contains loop-value:
+            continue
         if {game.state} is "running":
             onSabotageFix(loop-value, "reactor")
 
@@ -164,13 +170,14 @@ function startSabotageCooldown(seconds: number):
 function setLights(state: boolean):
 
     loop 5 times:
-        set {_z} to 206 - loop-number + 1
+        set {_z} to 207 - loop-number
 
         if {_state} is true:
-            execute console command "setblock 129 -58 %{_z}% minecraft:lever[face=wall,facing=west,powered=true]"
+            set block at location(129, -58, {_z}, world("amongmc")) to minecraft:lever[face=wall;facing=west;powered=true]
         else:
-            execute console command "setblock 129 -58 %{_z}% minecraft:lever[face=wall,facing=west,powered=false]"
+            set block at location(129, -58, {_z}, world("amongmc")) to minecraft:lever[face=wall;facing=west;powered=false]
 
+            
 
 function checkLights():
 
@@ -276,10 +283,10 @@ every 1 second:
         if {vent.active.%uuid of loop-value%} is true:
             continue
         if {game.state} is "running":
-            set slot 0 of loop-value's inventory to {_min} of compass named getTr("sabotage.labFireItem")
-            set slot 1 of loop-value's inventory to {_min} of compass named getTr("sabotage.lockDoorsItem")
-            set slot 2 of loop-value's inventory to {_min} of compass named getTr("sabotage.lightsItem")
-            set slot 3 of loop-value's inventory to {_min} of compass named getTr("sabotage.reactorItem")
+            set slot 0 of loop-value's inventory to {_min} of campfire named getTr("sabotage.labFireItem")
+            set slot 1 of loop-value's inventory to {_min} of iron door named getTr("sabotage.lockDoorsItem")
+            set slot 2 of loop-value's inventory to {_min} of redstone lamp named getTr("sabotage.lightsItem")
+            set slot 3 of loop-value's inventory to {_min} of experience bottle named getTr("sabotage.reactorItem")
 
 
     if {sabotage.lab_fire.active} is true:
@@ -324,11 +331,13 @@ on step on pressure plate:
 
     if {_x} = {_leftX}:
         if {_z} = {_leftZ}:
-            add player to {sabotage.reactor.leftPlayers::*}
+            if {sabotage.reactor.leftPlayers::*} does not contain player:
+                add player to {sabotage.reactor.leftPlayers::*}
     else:
         if {_x} = {_rightX}:
             if {_z} = {_rightZ}:
-                add player to {sabotage.reactor.rightPlayers::*}
+                if {sabotage.reactor.rightPlayers::*} does not contain player:
+                    add player to {sabotage.reactor.rightPlayers::*}
 
     if block at {reactor.left} is redstone powered:
         set {sabotage.reactor.leftPressed} to true
@@ -424,72 +433,76 @@ on load:
 on right click:
 
     if {game.impostors::*} contains player:
-        if player's tool is compass:
-
-            if name of player's tool is getTr("sabotage.labFireItem"):
-
-                if {sabotage.cooldownRemaining} > 0:
-                    send getTr("sabotage.inCooldown") to player
-                    stop
-                if {sabotage.lab_fire.active} is true:
-                    stop
-                if {sabotage.doors.active} is true:
-                    stop
-                if {sabotage.lights.active} is true:
-                    stop
-
-                startLabFire()
-                send getTr("sabotage.startedFire") to player
+        if name of player's tool is getTr("sabotage.labFireItem"):
+            cancel event
+            if {sabotage.cooldownRemaining} > 0:
+                send getTr("sabotage.inCooldown") to player
+                stop
+            if {sabotage.lab_fire.active} is true:
+                stop
+            if {sabotage.doors.active} is true:
+                stop
+            if {sabotage.lights.active} is true:
+                stop
+            if {sabotage.reactor.active} is true:
                 stop
 
-            if name of player's tool is getTr("sabotage.doorsItem"):
+            startLabFire()
+            send getTr("sabotage.startedFire") to player
+            stop
 
-                if {sabotage.cooldownRemaining} > 0:
-                    send getTr("sabotage.inCooldown") to player
-                    stop
-                if {sabotage.lab_fire.active} is true:
-                    stop
-                if {sabotage.doors.active} is true:
-                    stop
-                if {sabotage.lights.active} is true:
-                    stop
-
-                startDoorSabotage()
-                send getTr("sabotage.lockedDoors") to player
+        if name of player's tool is getTr("sabotage.doorsItem"):
+            cancel event
+            if {sabotage.cooldownRemaining} > 0:
+                send getTr("sabotage.inCooldown") to player
+                stop
+            if {sabotage.lab_fire.active} is true:
+                stop
+            if {sabotage.doors.active} is true:
+                stop
+            if {sabotage.lights.active} is true:
+                stop
+            if {sabotage.reactor.active} is true:
                 stop
 
-            if name of player's tool is getTr("sabotage.lightsItem"):
+            startDoorSabotage()
+            send getTr("sabotage.lockedDoors") to player
+            stop
 
-                if {sabotage.cooldownRemaining} > 0:
-                    send getTr("sabotage.inCooldown") to player
-                    stop
-                if {sabotage.lab_fire.active} is true:
-                    stop
-                if {sabotage.doors.active} is true:
-                    stop
-                if {sabotage.lights.active} is true:
-                    stop
-
-                startLightsSabotage()
-                send getTr("sabotage.sabotagedLights") to player
+        if name of player's tool is getTr("sabotage.lightsItem"):
+            cancel event
+            if {sabotage.cooldownRemaining} > 0:
+                send getTr("sabotage.inCooldown") to player
+                stop
+            if {sabotage.reactor.active} is true:
+                stop
+            if {sabotage.lab_fire.active} is true:
+                stop
+            if {sabotage.doors.active} is true:
+                stop
+            if {sabotage.lights.active} is true:
                 stop
 
-            if name of player's tool is getTr("sabotage.reactorItem"):
+            startLightsSabotage()
+            send getTr("sabotage.sabotagedLights") to player
+            stop
 
-                if {sabotage.cooldownRemaining} > 0:
-                    send getTr("sabotage.inCooldown") to player
-                    stop
-                if {sabotage.lab_fire.active} is true:
-                    stop
-                if {sabotage.lights.active} is true:
-                    stop
-                if {sabotage.doors.active} is true:
-                    stop
-                if {sabotage.reactor.active} is true:
-                    stop
+        if name of player's tool is getTr("sabotage.reactorItem"):
+            cancel event
+            if {sabotage.cooldownRemaining} > 0:
+                send getTr("sabotage.inCooldown") to player
+                stop
+            if {sabotage.lab_fire.active} is true:
+                stop
+            if {sabotage.lights.active} is true:
+                stop
+            if {sabotage.doors.active} is true:
+                stop
+            if {sabotage.reactor.active} is true:
+                stop
 
-                startReactorSabotage()
-                send getTr("sabotage.startedReactor") to player
+            startReactorSabotage()
+            send getTr("sabotage.startedReactor") to player
 
 
     if clicked block is lever:
@@ -502,7 +515,8 @@ on right click:
                             cancel event
                             stop
 
-                        add player to {sabotage.lights.fixers::*}
+                        if {sabotage.lights.fixers::*} does not contain player:
+                            add player to {sabotage.lights.fixers::*}
 
                         wait 1 tick
                         checkLights()
@@ -519,7 +533,8 @@ on right click:
             remove 1 water bucket from player
             set block at location of clicked block to air
 
-            add player to {sabotage.lab_fire.fixers::*}
+            if {sabotage.lab_fire.fixers::*} does not contain player:
+                add player to {sabotage.lab_fire.fixers::*}
 
             add 1 to {sabotage.lab_fire.progress}
 

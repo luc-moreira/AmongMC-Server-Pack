@@ -4,7 +4,7 @@ function prepare_reagent(p: player, step: number):
         send getTr("task.reagentBusy") to {_p} 
         stop
 
-    set {_inv} to chest inventory with 4 rows named "&6%getTr("taskname.prepare_reagent")%"
+    set {_inv} to chest inventory with 4 rows named getTr("taskname.prepare_reagent")
 
     delete {reagent.recipe.%uuid of {_p}%::*}
     delete {reagent.progress.%uuid of {_p}%}
@@ -102,7 +102,7 @@ on inventory click:
     if holder of event-inventory is set:
         stop
 
-    if name of event-inventory is not "&6%getTr("taskname.prepare_reagent")%":
+    if name of event-inventory is not getTr("taskname.prepare_reagent"):
         stop
 
     if click type is left mouse button with shift or right mouse button with shift or double click using mouse:
@@ -219,7 +219,7 @@ on inventory click:
 
 on inventory close:
 
-    if name of event-inventory is "&6%getTr("taskname.prepare_reagent")%":
+    if name of event-inventory is getTr("taskname.prepare_reagent"):
 
         if player's cursor slot is not air:
             set player's cursor slot to air

@@ -22,32 +22,57 @@ function updateScoreboard(p: player):
         else:
             set {_confirm} to getTr("config.no")
 
-        if {config.impostorsKnowEachOther} is true:
-            set {_know} to getTr("config.yes")
-        else:
-            set {_know} to getTr("config.no")
-
         if {config.dynamicTasks} is true:
             set {_dtasks} to getTr("config.yes")
         else:
             set {_dtasks} to getTr("config.no")
 
+        if {config.meetingDuration} > 0:
+            set {_mdur} to "&e%{config.meetingDuration}%s"
+        else:
+            set {_mdur} to getTr("config.meetingDuration.off")
+
+        # Same grouping as the config GUI: General > Impostors > Meetings > Sabotage.
+        # Lines are numbered dynamically so hidden options leave no gap.
         set line 2 of fastboard of {_p} to getTr("scoreboard.settings")
 
-        set line 3 of fastboard of {_p} to getTr("scoreboard.impostors", "%{config.impostors}%")
-        set line 4 of fastboard of {_p} to getTr("scoreboard.tasks", "%{config.tasksPerPlayer}%")
-        set line 5 of fastboard of {_p} to getTr("scoreboard.speed", "%{config.playerSpeed}%")
-        set line 6 of fastboard of {_p} to getTr("scoreboard.taskbar", "%{_taskbar}%")
-        set line 7 of fastboard of {_p} to getTr("scoreboard.meetings", "%{config.meetingLimit}%")
-        set line 8 of fastboard of {_p} to getTr("scoreboard.killCooldown", "%{config.killCooldown}%")
-        set line 9 of fastboard of {_p} to getTr("scoreboard.killRange", "%{config.killRange}%")
+        set {_l} to 3
 
-        set line 10 of fastboard of {_p} to getTr("scoreboard.sabotageCooldown", "%{config.sabotageCooldown}%")
+        # General
+        set line {_l} of fastboard of {_p} to getTr("scoreboard.impostors", "%{config.impostors}%")
+        add 1 to {_l}
+        set line {_l} of fastboard of {_p} to getTr("scoreboard.tasks", "%{config.tasksPerPlayer}%")
+        add 1 to {_l}
+        set line {_l} of fastboard of {_p} to getTr("scoreboard.speed", "%{config.playerSpeed}%")
+        add 1 to {_l}
+        set line {_l} of fastboard of {_p} to getTr("scoreboard.dynamicTasks", "%{_dtasks}%")
+        add 1 to {_l}
+        set line {_l} of fastboard of {_p} to getTr("scoreboard.taskbar", "%{_taskbar}%")
+        add 1 to {_l}
 
-        set line 11 of fastboard of {_p} to getTr("scoreboard.anonymousVotes", "%{_votes}%")
-        set line 12 of fastboard of {_p} to getTr("scoreboard.confirmEjects", "%{_confirm}%")
-        set line 13 of fastboard of {_p} to getTr("scoreboard.impostorsKnowEachOther", "%{_know}%")
-        set line 14 of fastboard of {_p} to getTr("scoreboard.dynamicTasks", "%{_dtasks}%")
+        # Impostors / kill
+        set line {_l} of fastboard of {_p} to getTr("scoreboard.killCooldown", "%{config.killCooldown}%")
+        add 1 to {_l}
+        set line {_l} of fastboard of {_p} to getTr("scoreboard.killRange", "%{config.killRange}%")
+        add 1 to {_l}
+
+        # Hidden when there is only one impostor (nobody to know / talk to)
+        if {config.impostors} > 1:
+            set line {_l} of fastboard of {_p} to getTr("scoreboard.impKnow.%{config.impostorsKnowMode}%")
+            add 1 to {_l}
+
+        # Meetings
+        set line {_l} of fastboard of {_p} to getTr("scoreboard.meetings", "%{config.meetingLimit}%")
+        add 1 to {_l}
+        set line {_l} of fastboard of {_p} to getTr("scoreboard.meetingDuration", "%{_mdur}%")
+        add 1 to {_l}
+        set line {_l} of fastboard of {_p} to getTr("scoreboard.anonymousVotes", "%{_votes}%")
+        add 1 to {_l}
+        set line {_l} of fastboard of {_p} to getTr("scoreboard.confirmEjects", "%{_confirm}%")
+        add 1 to {_l}
+
+        # Sabotage
+        set line {_l} of fastboard of {_p} to getTr("scoreboard.sabotageCooldown", "%{config.sabotageCooldown}%")
 
 
     else:
@@ -92,6 +117,43 @@ function updateScoreboard(p: player):
             set line 2 of fastboard of {_p} to getTr("scoreboard.yourTasks", "%{_donePlayer}%", "%{_totalPlayer}%")
 
         set line 3 of fastboard of {_p} to ""
+
+        # During meetings the task list is replaced by meeting info (everyone sees it, impostors included)
+        if {game.state} is "meeting":
+
+            set {_total} to 0
+            set {_alive} to 0
+            set {_voted} to 0
+
+            loop all players:
+                set {_inGame} to false
+                if {game.impostors::*} contains loop-player:
+                    set {_inGame} to true
+                if {game.crewmates::*} contains loop-player:
+                    set {_inGame} to true
+                if {_inGame} is not true:
+                    continue
+
+                add 1 to {_total}
+
+                if {game.ghosts::*} contains loop-player:
+                    continue
+
+                add 1 to {_alive}
+
+                if {vote.%uuid of loop-player%} is set:
+                    add 1 to {_voted}
+
+            if {meeting.timeLeft} is set:
+                set {_time} to "&c%{meeting.timeLeft}%s"
+            else:
+                set {_time} to getTr("config.meetingDuration.off")
+
+            set line 4 of fastboard of {_p} to getTr("scoreboard.meetingTime", "%{_time}%")
+            set line 5 of fastboard of {_p} to getTr("scoreboard.meetingAlive", "%{_alive}%", "%{_total}%")
+            set line 6 of fastboard of {_p} to getTr("scoreboard.meetingVoted", "%{_voted}%", "%{_alive}%")
+
+            stop
 
         if {sabotage.lights.active} is true:
 
@@ -178,7 +240,7 @@ function updateScoreboard(p: player):
 
             else:
 
-                if {config.impostorsKnowEachOther} is true:
+                if {config.impostorsKnowMode} >= 1:
                     set line {_line} of fastboard of {_p} to getTr("scoreboard.otherImpostors")
                     add 1 to {_line}
 

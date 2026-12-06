@@ -1,0 +1,100 @@
+
+import:
+    com.comphenix.protocol.ProtocolLibrary
+    com.comphenix.protocol.PacketType
+    com.comphenix.protocol.events.PacketListener
+    com.comphenix.protocol.events.ListeningWhitelist
+    com.comphenix.protocol.wrappers.Pair
+    org.bukkit.Bukkit
+    org.bukkit.Material
+    org.bukkit.inventory.ItemStack
+
+on load:
+    set {_manager} to ProtocolLibrary.getProtocolManager()
+
+    if {hideitems.listener} is set:
+        {_manager}.removePacketListener({hideitems.listener})
+        delete {hideitems.listener}
+
+    create section with {_self}, {_packetEvent} stored in {_functions::onPacketSending}:
+        if {game.state} is not "running":
+            stop
+
+        set {_viewer} to {_packetEvent}.getPlayer()
+        set {_packet} to {_packetEvent}.getPacket()
+        set {_entityId} to {_packet}.getIntegers().read(0)
+
+        set {_target} to null
+
+        loop all players:
+            if loop-player.getEntityId() is {_entityId}:
+                set {_target} to loop-player
+                stop loop
+
+        if {_target} is not set:
+            stop
+
+        if {_viewer} is {_target}:
+            stop
+
+        set {_equipmentModifier} to {_packet}.getSlotStackPairLists()
+
+        if {_equipmentModifier}.size() <= 0:
+            stop
+
+        set {_pairs} to {_equipmentModifier}.read(0)
+
+        if {_pairs} is not set:
+            stop
+
+        set {_size} to {_pairs}.size()
+
+        if {_size} <= 0:
+            stop
+
+        set {_air} to new ItemStack(Material.AIR)
+
+        set {_i} to 0
+
+        while {_i} < {_size}:
+            set {_pair} to {_pairs}.get({_i})
+            set {_slot} to {_pair}.getFirst()
+
+            if "%{_slot}%" is "MAINHAND" or "OFFHAND":
+                {_pair}.setSecond({_air})
+
+            add 1 to {_i}
+
+        {_equipmentModifier}.write(0, {_pairs})
+
+    create section stored in {_functions::onPacketReceiving}:
+        stop
+
+    create section stored in {_functions::getSendingWhitelist}:
+        set {_builder} to ListeningWhitelist.newBuilder()
+        {_builder}.highest()
+        {_builder}.types(PacketType.Play.Server.ENTITY_EQUIPMENT)
+        return {_builder}.build()
+
+    create section stored in {_functions::getReceivingWhitelist}:
+        return ListeningWhitelist.EMPTY_WHITELIST
+
+    create section stored in {_functions::getPlugin}:
+        return Bukkit.getPluginManager().getPlugin("Skript")
+
+    set {_listener} to new proxy instance of PacketListener using {_functions::*}
+
+    {_manager}.addPacketListener({_listener})
+
+    set {hideitems.listener} to {_listener}
+
+    Bukkit.getLogger().info("[HideItems] Listener registrado.")
+
+
+
+on unload:
+    if {hideitems.listener} is set:
+        set {_manager} to ProtocolLibrary.getProtocolManager()
+        {_manager}.removePacketListener({hideitems.listener})
+        delete {hideitems.listener}
+        Bukkit.getLogger().info("[HideItems] Listener removido.")

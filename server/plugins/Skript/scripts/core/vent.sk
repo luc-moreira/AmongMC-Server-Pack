@@ -6,14 +6,20 @@ on player move:
     if {vent.active.%uuid of player%} is true:
         cancel event
 
+
+        
 on sneak toggle:
     if player is not in {game.impostors::*}:
-        if player is sneaking:
-            loop {ventMarkers::*}:
-                if distance between location of player and loop-value <= 1.2:
-                    if {game.state} is "running":
+        loop {ventMarkers::*}:
+            if distance between location of player and loop-value <= 1.2:
+                if {game.state} is "running":
+                    # In a sneak-toggle event `player is sneaking` is the state BEFORE the toggle
+                    # (same reason the impostor branch below enters the vent when NOT sneaking).
+                    # So "not sneaking" here means the crewmate just pressed shift next to a vent.
+                    if player is not sneaking:
+                        cancel event
                         addAchievementProgress(player, "engineer", 1)
-                    stop
+                stop
         stop
 
     if {game.ghosts::*} contains player:
@@ -33,6 +39,7 @@ on sneak toggle:
             set {vent.active.%uuid of player%} to true
             set {vent.index.%uuid of player%} to loop-index parsed as number
             updateInventory(player)
+            wait 5 ticks
             hide player from all players
             set player's walk speed to 0
 

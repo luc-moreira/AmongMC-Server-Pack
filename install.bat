@@ -1,4 +1,4 @@
-@echo off
+﻿@echo off
 rem ============================================================================
 rem  Server pack installer (Paper + plugins) - Windows 10/11
 rem  Reads versions and plugins from plugins.json (same file used by install.sh).
@@ -123,6 +123,51 @@ function Resolve-GitHub($p, $ver) {
   throw "release '$ver' not found at github.com/$($p.repo)"
 }
 
+# Resolve um artefato específico de uma execução do GitHub Actions.
+function Resolve-GitHubActions($p) {
+  if (-not $p.repo -or -not $p.runId -or -not $p.artifact -or -not $p.fileName) {
+    throw 'github-actions requires repo, runId, artifact and fileName'
+  }
+  $url = "https://nightly.link/$($p.repo)/actions/runs/$($p.runId)/$($p.artifact).zip"
+  [pscustomobject]@{
+    Url = $url
+    File = $p.fileName
+    Sha256 = $p.artifactSha256
+    ArtifactEntry = $p.fileName
+  }
+}
+
+# Baixa o ZIP do Actions, valida seu SHA-256 e extrai somente o JAR solicitado.
+function Save-GitHubActionsJar($r, $dest) {
+  $zipPath = "$dest.artifact.zip"
+  $extractDir = "$dest.extract"
+  try {
+    Invoke-WebRequest -Uri $r.Url -OutFile $zipPath -Headers $UaHeaders -UseBasicParsing
+    if ($r.Sha256) {
+      $actual = (Get-FileHash -LiteralPath $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+      if ($actual -ne ([string]$r.Sha256).ToLowerInvariant()) {
+        throw "artifact ZIP SHA-256 mismatch (expected $($r.Sha256), got $actual)"
+      }
+    }
+
+    if (Test-Path -LiteralPath $extractDir) {
+      Remove-Item -LiteralPath $extractDir -Recurse -Force
+    }
+    Expand-Archive -LiteralPath $zipPath -DestinationPath $extractDir -Force
+    $jar = Get-ChildItem -LiteralPath $extractDir -Filter $r.ArtifactEntry -File -Recurse |
+      Select-Object -First 1
+    if (-not $jar) { throw "JAR '$($r.ArtifactEntry)' not found inside the Actions artifact" }
+
+    $fs = [IO.File]::OpenRead($jar.FullName)
+    try { $b1 = $fs.ReadByte(); $b2 = $fs.ReadByte() } finally { $fs.Dispose() }
+    if ($b1 -ne 0x50 -or $b2 -ne 0x4B) { throw 'the extracted file is not a valid .jar' }
+    Move-Item -Force -LiteralPath $jar.FullName -Destination $dest
+  } finally {
+    Remove-Item -Force -ErrorAction SilentlyContinue -LiteralPath $zipPath
+    Remove-Item -Recurse -Force -ErrorAction SilentlyContinue -LiteralPath $extractDir
+  }
+}
+
 function Resolve-GeyserMC($p, $ver) {
   $plat = if ($p.platform) { $p.platform } else { 'spigot' }
   $base = "https://download.geysermc.org/v2/projects/$($p.project)/versions/$ver/builds"
@@ -235,8 +280,9 @@ foreach ($p in $cfg.plugins) {
   $manualHit = $null
   try {
     switch ($src) {
-      'github'   { $r = Resolve-GitHub  $p $ver }
-      'geysermc' { $r = Resolve-GeyserMC $p $ver }
+      'github'        { $r = Resolve-GitHub $p $ver }
+      'github-actions' { $r = Resolve-GitHubActions $p }
+      'geysermc'      { $r = Resolve-GeyserMC $p $ver }
       'hangar'   { $r = Resolve-Hangar   $p $ver }
       'modrinth' { $r = Resolve-Modrinth $p $ver }
       'spigot'   { $r = Resolve-Spigot   $p $ver }
@@ -264,7 +310,12 @@ foreach ($p in $cfg.plugins) {
     } else {
       $expect = if ($r.Version) { $r.Version } else { $ver }
       try {
-        Save-Jar $r.Url (Join-Path $PluginsDir $r.File) $r.Sha256
+        $dest = Join-Path $PluginsDir $r.File
+        if ($src -eq 'github-actions') {
+          Save-GitHubActionsJar $r $dest
+        } else {
+          Save-Jar $r.Url $dest $r.Sha256
+        }
       } catch {
         if (-not $r.Fallback) { throw }
         Write-Host "   [WARN] failed to download version $ver ($($_.Exception.Message)); using latest ($($r.Fallback.Version)) because allowLatest=true." -ForegroundColor Yellow

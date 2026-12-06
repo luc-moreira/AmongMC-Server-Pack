@@ -69,6 +69,8 @@ function loadPtbr():
     registerTranslation("ptbr", "meeting.cannotStartDuringSabotage", "&cVocê não pode iniciar uma reunião durante uma sabotagem!")
     registerTranslation("ptbr", "meeting.noMeeting", "&cNão há nenhuma reunião em andamento.")
     registerTranslation("ptbr", "meeting.ghostsCannotVote", "&cFantasmas não podem votar.")
+    registerTranslation("ptbr", "meeting.timeUp", "&cO tempo acabou! A votação foi encerrada.")
+    registerTranslation("ptbr", "meeting.didNotVote", "&8Não votou")
     registerTranslation("ptbr", "meeting.alreadyVoted", "&cVocê já votou.")
 
     # sabotage
@@ -207,7 +209,6 @@ function loadPtbr():
 
     registerTranslation("ptbr", "config.anonymousVotes", "&fVotos anônimos: {1}")
     registerTranslation("ptbr", "config.confirmEjects", "&fRevelar impostor ao ejetar: {1}")
-    registerTranslation("ptbr", "config.impostorsKnowEachOther", "&cImpostores se conhecem: {1}")
 
     registerTranslation("ptbr", "config.impostorFairChance", "&eChance Justa de Impostor: {1}")
 
@@ -228,6 +229,19 @@ function loadPtbr():
     registerTranslation("ptbr", "config.doorDuration", "&7Duração das portas: {1}s")
 
     registerTranslation("ptbr", "config.initialMeetingCooldown", "&bCooldown inicial de reunião: {1}s")
+    registerTranslation("ptbr", "config.meetingDuration", "&dDuração da reunião: {1}")
+    registerTranslation("ptbr", "config.meetingDuration.off", "&cOFF")
+    registerTranslation("ptbr", "config.impKnow", "&cImpostores se conhecem: {1}")
+    registerTranslation("ptbr", "config.impKnow.0", "&cNão")
+    registerTranslation("ptbr", "config.impKnow.1", "&eSim, sem chat")
+    registerTranslation("ptbr", "config.impKnow.2", "&aCom chat em reuniões")
+    registerTranslation("ptbr", "config.impKnow.3", "&aCom chat sempre")
+    registerTranslation("ptbr", "config.cycleLeft", "&7Clique esquerdo: próxima opção")
+    registerTranslation("ptbr", "config.cycleRight", "&7Clique direito: opção anterior")
+    registerTranslation("ptbr", "config.header.general", "&f&lGeral")
+    registerTranslation("ptbr", "config.header.impostors", "&c&lImpostores")
+    registerTranslation("ptbr", "config.header.meetings", "&e&lReuniões")
+    registerTranslation("ptbr", "config.header.sabotage", "&6&lSabotagem")
     registerTranslation("ptbr", "config.postMeetingCooldown", "&9Cooldown de reunião: {1}s")
 
     registerTranslation("ptbr", "config.startGame", "&a&lCOMEÇAR JOGO")
@@ -343,7 +357,14 @@ function loadPtbr():
 
     registerTranslation("ptbr", "scoreboard.anonymousVotes", "&fVotos Anôn.: {1}")
     registerTranslation("ptbr", "scoreboard.confirmEjects", "&fRevelar Ejetado: {1}")
-    registerTranslation("ptbr", "scoreboard.impostorsKnowEachOther", "&fImp. Se Conhecem: {1}")
+    registerTranslation("ptbr", "scoreboard.meetingDuration", "&fTempo de Reunião: {1}")
+    registerTranslation("ptbr", "scoreboard.meetingTime", "&eTempo de Reunião: {1}")
+    registerTranslation("ptbr", "scoreboard.meetingAlive", "&7Vivos: &a{1}&7/&f{2}")
+    registerTranslation("ptbr", "scoreboard.meetingVoted", "&7Votaram: &a{1}&7/&e{2}")
+    registerTranslation("ptbr", "scoreboard.impKnow.0", "&fImp. se conhecem: &cNão")
+    registerTranslation("ptbr", "scoreboard.impKnow.1", "&fImp. têm chat: &cNão")
+    registerTranslation("ptbr", "scoreboard.impKnow.2", "&fChat Imp.: &eReuniões")
+    registerTranslation("ptbr", "scoreboard.impKnow.3", "&fChat Imp.: &aSempre")
     registerTranslation("ptbr", "scoreboard.dynamicTasks", "&fTasks Dinâmicas: {1}")
 
     registerTranslation("ptbr", "scoreboard.completedTasks", "&7Tasks Concluídas: &e{1}&7/&a{2}")
@@ -385,7 +406,7 @@ function loadPtbr():
 
     # admin
 
-    registerTranslation("ptbr", "admin.title", "&8Admin")
+    registerTranslation("ptbr", "admin.title", "Admin")
     registerTranslation("ptbr", "admin.cooldown", "&cO Admin está recarregando. Aguarde um pouco.")
     registerTranslation("ptbr", "admin.location", "&7{1} &eestá em &f{2}&e.")
 
@@ -637,17 +658,17 @@ function loadPtbr():
     registerTranslation("ptbr", "achievement.survived_win.name", "Sobrevivente")
     registerTranslation("ptbr", "achievement.survived_win.desc", "Ganhe como tripulante sem morrer")
 
-    registerTranslation("ptbr", "achievement.imp_survived_win.name", "Impostor Fantasma")
+    registerTranslation("ptbr", "achievement.imp_survived_win.name", "Assassino")
     registerTranslation("ptbr", "achievement.imp_survived_win.desc", "Ganhe como impostor sem morrer")
 
     registerTranslation("ptbr", "achievement.ghost_win.name", "Guardião Espiritual")
     registerTranslation("ptbr", "achievement.ghost_win.desc", "Ganhe como um fantasma")
 
     registerTranslation("ptbr", "achievement.pacifist_impostor.name", "Pacifista")
-    registerTranslation("ptbr", "achievement.pacifist_impostor.desc", "Ganhe como impostor sem que nenhum tripulante seja morto (ejeções permitidas)")
+    registerTranslation("ptbr", "achievement.pacifist_impostor.desc", "Ganhe como impostor sem que nenhum tripulante seja morto (ejeções permitidas) em uma partida com 6+ jogadores")
 
     registerTranslation("ptbr", "achievement.perfect_impostor.name", "Impostor Perfeito")
-    registerTranslation("ptbr", "achievement.perfect_impostor.desc", "Ganhe como impostor matando todos sem receber um único voto")
+    registerTranslation("ptbr", "achievement.perfect_impostor.desc", "Ganhe como impostor com pelo menos 5 kills sem receber um único voto")
 
     registerTranslation("ptbr", "achievement.task_speedrunner.name", "Speedrunner")
     registerTranslation("ptbr", "achievement.task_speedrunner.desc", "Seja o primeiro tripulante a completar todas as tarefas estando vivo")
@@ -662,7 +683,7 @@ function loadPtbr():
     registerTranslation("ptbr", "achievement.early_bird.desc", "Consiga 3 assassinatos antes da primeira reunião")
 
     registerTranslation("ptbr", "achievement.horrible_pilot.name", "Piloto Péssimo")
-    registerTranslation("ptbr", "achievement.horrible_pilot.desc", "Fale a tarefa de calibrar navegação 3 vezes na mesma partida")
+    registerTranslation("ptbr", "achievement.horrible_pilot.desc", "Falhe a tarefa de calibrar navegação 3 vezes na mesma partida")
 
     registerTranslation("ptbr", "achievement.engineer.name", "Engenheiro?")
     registerTranslation("ptbr", "achievement.engineer.desc", "Tente entrar em um duto sendo tripulante")
@@ -671,6 +692,15 @@ function loadPtbr():
     registerTranslation("ptbr", "chat.all.waiting", "&cVocê não pode usar /all enquanto o jogo está esperando ou terminou.")
     registerTranslation("ptbr", "chat.all.usage", "&cUso: /all <mensagem>")
     registerTranslation("ptbr", "chat.blocked.running", "&cVocê não pode conversar durante a partida. Use &f/all &cse for importante!")
+    registerTranslation("ptbr", "chat.impPrefix", "&8[&4Impostor&8]")
+    registerTranslation("ptbr", "chat.imp.usage", "&cUso: /imp <mensagem>")
+    registerTranslation("ptbr", "chat.imp.waiting", "&cNão há nenhuma partida em andamento.")
+    registerTranslation("ptbr", "chat.imp.notImpostor", "&cApenas impostores podem usar o chat dos impostores.")
+    registerTranslation("ptbr", "chat.imp.ghost", "&cFantasmas podem ler o chat dos impostores, mas não podem falar nele.")
+    registerTranslation("ptbr", "chat.imp.disabled", "&cO chat dos impostores está desativado.")
+    registerTranslation("ptbr", "chat.imp.meetingsOnly", "&cO chat dos impostores só está disponível durante as reuniões.")
+    registerTranslation("ptbr", "chat.imp.hint.meetings", "&7Chat dos impostores: use &c/imp <mensagem> &7durante as reuniões.")
+    registerTranslation("ptbr", "chat.imp.hint.always", "&7Chat dos impostores: o que você digitar vai para os outros impostores. Use &f/all &7para falar com todos.")
     registerTranslation("ptbr", "chat.deadTag", "&8[&cMorto&8]")
     registerTranslation("ptbr", "chat.deadPrefix", "&8[&cMorto&8]")
     registerTranslation("ptbr", "chat.allPrefix.dead", "&8[&cTodos&8]")

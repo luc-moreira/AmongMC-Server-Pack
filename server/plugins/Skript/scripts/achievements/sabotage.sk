@@ -8,6 +8,10 @@ function onSabotageFix(p: player, type: text):
     if {game.state} is not "running":
         stop
 
+    # Impostors can touch levers/plates to blend in, but they don't "fix" anything
+    if {game.impostors::*} contains {_p}:
+        stop
+
     # First sabotage fix (milestone) - for any sabotage type
     addAchievementProgress({_p}, "first_sabotage_fix", 1)
 

@@ -31,7 +31,7 @@ info() { echo "${c_inf}==>${c_off} $*"; }
 good() { echo "${c_ok} ✔${c_off} $*"; }
 bad()  { echo "${c_err} ✘${c_off} $*" >&2; }
 
-for dep in curl jq; do
+for dep in curl jq unzip; do
   command -v "$dep" >/dev/null 2>&1 || { bad "'$dep' not found. Install it and run again."; exit 1; }
 done
 [ -f "$CONFIG" ] || { bad "Config not found: $CONFIG"; exit 1; }
@@ -101,6 +101,61 @@ resolve_github() { # repo versão regex
     if [ -n "$URL" ]; then FILE=$(basename "$URL"); SHA=""; return 0; fi
   done
   ERR="release '$ver' not found at github.com/$repo"; return 1
+}
+
+# Resolve um artefato específico de uma execução do GitHub Actions.
+resolve_github_actions() { # repo run_id artifact jar_name sha256
+  local repo=$1 run_id=$2 artifact=$3 jar_name=$4 sha=$5
+  if [ -z "$repo" ] || [ -z "$run_id" ] || [ -z "$artifact" ] || [ -z "$jar_name" ]; then
+    ERR="github-actions requires repo, runId, artifact and fileName"; return 1
+  fi
+  URL="https://nightly.link/$repo/actions/runs/$run_id/$artifact.zip"
+  FILE="$jar_name"
+  SHA="$sha"
+  ARTIFACT_ENTRY="$jar_name"
+}
+
+# Baixa o ZIP do Actions, valida seu SHA-256 e extrai somente o JAR solicitado.
+download_github_actions_jar() { # url artifact_sha jar_name destino
+  local url=$1 expected_sha=$2 jar_name=$3 dest=$4
+  local tmpdir tmpzip tmpjar entry actual candidate
+  tmpdir=$(mktemp -d) || { ERR="could not create temporary directory"; return 1; }
+  tmpzip="$tmpdir/artifact.zip"
+  tmpjar="$tmpdir/$jar_name"
+
+  if ! curl -sSL --retry 3 --retry-delay 2 -A "$UA" -o "$tmpzip" "$url"; then
+    rm -rf "$tmpdir"; ERR="failed to download GitHub Actions artifact"; return 1
+  fi
+
+  if [ -n "$expected_sha" ]; then
+    actual=$(sha256_of "$tmpzip" | tr 'A-Z' 'a-z')
+    if [ "$actual" != "$(echo "$expected_sha" | tr 'A-Z' 'a-z')" ]; then
+      rm -rf "$tmpdir"; ERR="artifact ZIP SHA-256 does not match"; return 1
+    fi
+  fi
+
+  if ! unzip -tq "$tmpzip" >/dev/null 2>&1; then
+    rm -rf "$tmpdir"; ERR="downloaded GitHub Actions artifact is not a valid ZIP"; return 1
+  fi
+
+  entry=""
+  while IFS= read -r candidate; do
+    if [ "${candidate##*/}" = "$jar_name" ]; then entry=$candidate; break; fi
+  done < <(unzip -Z1 "$tmpzip")
+
+  if [ -z "$entry" ]; then
+    rm -rf "$tmpdir"; ERR="JAR '$jar_name' not found inside the Actions artifact"; return 1
+  fi
+
+  if ! unzip -p "$tmpzip" "$entry" > "$tmpjar"; then
+    rm -rf "$tmpdir"; ERR="could not extract '$jar_name' from Actions artifact"; return 1
+  fi
+  if [ "$(head -c2 "$tmpjar")" != "PK" ]; then
+    rm -rf "$tmpdir"; ERR="the extracted file is not a valid .jar"; return 1
+  fi
+
+  mv -f "$tmpjar" "$dest" || { rm -rf "$tmpdir"; ERR="could not move extracted JAR into plugins folder"; return 1; }
+  rm -rf "$tmpdir"
 }
 
 resolve_geysermc() { # projeto plataforma versão
@@ -207,10 +262,12 @@ while IFS= read -r p; do
   name=$(field "$p" name); source=$(field "$p" source); ver=$(field "$p" version)
   ver=${ver:-latest}
   info "$name $ver"
-  ERR=""; URL=""; FILE=""; SHA=""; rc=0; FB_URL=""; FB_FILE=""; FB_VER=""; EXPECT="$ver"
+  ERR=""; URL=""; FILE=""; SHA=""; ARTIFACT_ENTRY=""; rc=0; FB_URL=""; FB_FILE=""; FB_VER=""; EXPECT="$ver"
   case "$source" in
     github)
       resolve_github "$(field "$p" repo)" "$ver" "$(field "$p" assetRegex)" || rc=1 ;;
+    github-actions)
+      resolve_github_actions "$(field "$p" repo)" "$(field "$p" runId)" "$(field "$p" artifact)" "$(field "$p" fileName)" "$(field "$p" artifactSha256)" || rc=1 ;;
     geysermc)
       plat=$(field "$p" platform); resolve_geysermc "$(field "$p" project)" "${plat:-spigot}" "$ver" || rc=1 ;;
     hangar)
@@ -243,7 +300,11 @@ while IFS= read -r p; do
   [ -z "$URL" ] && rc=1
   done_ok=false
   if [ $rc -eq 0 ]; then
-    if download_jar "$URL" "$PLUGINS_DIR/$FILE" "$SHA"; then
+    if [ "$source" = "github-actions" ]; then
+      if download_github_actions_jar "$URL" "$SHA" "$ARTIFACT_ENTRY" "$PLUGINS_DIR/$FILE"; then
+        done_ok=true
+      fi
+    elif download_jar "$URL" "$PLUGINS_DIR/$FILE" "$SHA"; then
       done_ok=true
     elif [ -n "$FB_URL" ]; then
       echo "   ⚠ failed to download version $ver ($ERR); using latest ($FB_VER) because allowLatest=true."

@@ -7,7 +7,7 @@ function destroy_asteroids(p: player, step: number):
         download({_p}, {_step}, "destroy_asteroids")
         stop
 
-    set {_inv} to chest inventory with 6 rows named "&6%getTr("taskname.destroy_asteroids")%"
+    set {_inv} to chest inventory with 6 rows named getTr("taskname.destroy_asteroids")
 
     open {_inv} to {_p}
 
@@ -92,7 +92,7 @@ function moveAsteroid(p: player, session: number):
     if {_session} is not {asteroid.session.%uuid of {_p}%}:
         stop
 
-    if name of {_p}'s current inventory is not "&6%getTr("taskname.destroy_asteroids")%":
+    if name of {_p}'s current inventory is not getTr("taskname.destroy_asteroids"):
         stop
 
     set {_inv} to {_p}'s current inventory
@@ -133,7 +133,7 @@ on inventory click:
     if holder of event-inventory is set:
         stop
 
-    if name of event-inventory is not "&6%getTr("taskname.destroy_asteroids")%":
+    if name of event-inventory is not getTr("taskname.destroy_asteroids"):
         stop
 
     cancel event
@@ -170,7 +170,7 @@ on inventory click:
 
 on inventory close:
 
-    if name of event-inventory is not "&6%getTr("taskname.destroy_asteroids")%":
+    if name of event-inventory is not getTr("taskname.destroy_asteroids"):
         stop
 
     add 1 to {asteroid.session.%uuid of player%}

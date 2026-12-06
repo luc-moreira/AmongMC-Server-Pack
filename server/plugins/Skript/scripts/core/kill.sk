@@ -23,11 +23,20 @@ function revive(p: player):
     loop all players:
         reveal {_p} to loop-player
 
+
+import:
+    io.papermc.paper.event.player.PlayerArmSwingEvent
+
+on PlayerArmSwingEvent with priority highest:
+    if {game.state} is "running":
+        event.setCancelled(true)
+
+
 on attack attempt:
     if attacker's gamemode is creative:
         stop
     cancel event
-    stop #debugging
+    #stop #debugging
     if {game.state} is not "running":
         stop
     if {game.impostors::*} does not contain attacker:
@@ -53,37 +62,42 @@ on attack attempt:
         stop
 
     spawnBody(victim)
+
+    # Achievement bookkeeping MUST happen before kill(victim): kill() calls checkEndGame(),
+    # which can end the match synchronously (state -> "ending") and run onGameEnd().
+    # Doing it afterwards left the winning kill uncounted (kills_tiered / first_kill were
+    # skipped by the state check and pacifist saw 0 kills).
+    set {_attackerUUID} to uuid of attacker
+    add 1 to {game.impostorKillsTotal}
+    add 1 to {game.impostorKills::%{_attackerUUID}%}
+
+    if {game.firstMeetingStarted} is not true:
+        add 1 to {game.earlyBirdKills::%{_attackerUUID}%}
+        if {game.earlyBirdKills::%{_attackerUUID}%} >= 3:
+            addAchievementProgress(attacker, "early_bird", 1)
+
+    addAchievementProgress(attacker, "first_kill", 1)
+    addAchievementProgress(attacker, "kills_tiered", 1)
+
     kill(victim)
+
+    attacker.swingMainHand()
+
     play sound "minecraft:item.trident.hit" with volume 1 and pitch 0.6 to attacker
     play sound "minecraft:item.trident.hit" with volume 1 and pitch 0.6 to victim
     close victim's inventory
 
     set {_current} to ""
     set {_text} to getTr("kill.youDied")
-    set {_color} to "red"
 
     loop length of {_text} times:
 
         set {_current} to "%{_current}%%character at loop-number of {_text}%"
 
-        execute console command "title %victim% times 0 20 5"
-        execute console command "title %victim% title {""text"":""%{_current}%"", ""color"":""%{_color}%""}"
+        send title "&c%{_current}%" to victim for 20 ticks with fade in 0 ticks and fade out 5 ticks
 
 
     set {killCooldown.%uuid of attacker%} to {config.killCooldown}
-
-    add 1 to {game.impostorKillsTotal}
-    set {_attackerUUID} to uuid of {_attacker}
-    add 1 to {game.impostorKills.%{_attackerUUID}%}
-
-    if {game.firstMeetingStarted} is not true:
-        add 1 to {game.earlyBirdKills.%{_attackerUUID}%}
-        if {game.earlyBirdKills.%{_attackerUUID}%} >= 3:
-            addAchievementProgress(attacker, "early_bird", 1)
-
-    if {game.state} is "running":
-        addAchievementProgress(attacker, "first_kill", 1)
-        addAchievementProgress(attacker, "kills_tiered", 1)
 
 every 1 second:
 
@@ -138,6 +152,11 @@ function spawnBody(p: player):
     set boots of {_body} to boots of {_p}
 
     set tool of {_body} to tool of {_p}
+
+function clearBodies():
+    loop all armor stands:
+        if loop-entity has scoreboard tag "among_body":
+            kill loop-entity
 
 function startKillCooldown(seconds: number):
     loop {game.impostors::*}:

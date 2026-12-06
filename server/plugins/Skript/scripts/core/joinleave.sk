@@ -1,18 +1,26 @@
 on join:
-    execute console command "effect give %player% minecraft:night_vision infinite 0 true"
+    apply potion effect of night vision 1 to player for 999999 seconds
+    hide particles for player's night vision potion effect
+    hide icon for player's night vision potion effect
+    make night vision potion effect of player permanent
+
     updateSpeed(player)
     set food level of player to 2
     updateCall()
     set entity interaction range attribute of player to 4
 
-    execute console command "effect clear %player% minecraft:blindness"
+    remove blindness from player
     updateTasks()
+    updateCall()
+    updateTab()
     updateScoreboard(player)
     updateInventory(player)
 
     delete {killCooldown.%uuid of player%}
     delete {vent.active.%uuid of player%}
     delete {vent.index.%uuid of player%}
+
+    recalculatePlayerAchievements(player)
 
     if {game.state} is "waiting":
 
@@ -21,6 +29,16 @@ on join:
         stop
 
     else:
+        # Late joiner who never took part in this match: drop any task data left over from a
+        # previous match (resetGame only clears players that were online), so it is not counted
+        if {game.impostors::*} does not contain player:
+            if {game.crewmates::*} does not contain player:
+                delete {playerTasks.%uuid of player%::*}
+                delete {playerTasksDone.%uuid of player%::*}
+                delete {playerTaskStep.%uuid of player%::*}
+                delete {playerTaskProgress.%uuid of player%::*}
+                delete {playerTaskDone.%uuid of player%::*}
+
         kill(player)
 
         clear player's inventory

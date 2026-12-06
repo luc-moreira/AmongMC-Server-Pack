@@ -1,6 +1,6 @@
 function craft_device(p: player, step: number):
 
-    set {_inv} to chest inventory with 6 rows named "&6%getTr("taskname.craft_device")%"
+    set {_inv} to chest inventory with 6 rows named getTr("taskname.craft_device")
 
     loop 54 times:
         set slot (loop-number - 1) of {_inv} to gray stained glass pane named " "
@@ -222,7 +222,7 @@ on inventory click:
     if holder of event-inventory is set:
         stop
 
-    if name of event-inventory is not "&6%getTr("taskname.craft_device")%":
+    if name of event-inventory is not getTr("taskname.craft_device"):
         stop
 
     if click type is left mouse button with shift or right mouse button with shift or double click using mouse:
@@ -309,6 +309,6 @@ on inventory click:
 
 on inventory close:
 
-    if name of event-inventory is "&6%getTr("taskname.craft_device")%":
+    if name of event-inventory is getTr("taskname.craft_device"):
         if player's cursor slot is not air:
             set player's cursor slot to air

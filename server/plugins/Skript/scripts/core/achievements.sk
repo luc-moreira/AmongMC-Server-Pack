@@ -3,9 +3,7 @@
 # Lobby display: actionbar + join title
 # GUI: hotbar slot 8 (lobby only)
 
-# ============================================================
 # REGISTRY
-# ============================================================
 
 function registerAchievement(id: text, type: text, threshold: number = 1, xp: number = 50, tiers: text = "", xpPerTier: text = "", handler: text = "", displayItem: text = "paper", subRequirements: text = "", secret: boolean = false):
     # type: "counter", "milestone", "tiered", "collection"
@@ -94,9 +92,7 @@ function recalculateAllAchievementsBaseXP():
     else:
         set {achievement::baseXP} to 100
 
-# ============================================================
 # PROGRESS TRACKING
-# ============================================================
 
 function addAchievementProgress(p: player, id: text, amount: number = 1):
     if {achievements::*} does not contain {_id}:
@@ -174,8 +170,9 @@ function checkAchievementCompletion(p: player, id: text):
 
             set {_tiers::*} to {achievement::%{_id}%::tiers::*}
             loop {_tiers::*}:
-                # loop-index is 1, 2, 3... matching xpPerTier list indices (1-based)
-                set {_tierIndex} to loop-index
+                # loop-index is TEXT in Skript ("1", "2"...). It MUST be parsed as number,
+                # otherwise `{_tierIndex} > {_currentTier}` is never true and tiers never advance.
+                set {_tierIndex} to loop-index parsed as number
                 set {_tierThreshold} to loop-value
                 if {_raw} >= {_tierThreshold}:
                     if {_tierIndex} > {_currentTier}:
@@ -200,6 +197,18 @@ function checkAchievementCompletion(p: player, id: text):
         # Award XP and announce
         awardAchievementXP({_p}, {_id}, {_newTier})
         announceAchievement({_p}, {_id}, {_newTier})
+        # This achievement/tier may be the last missing piece of a collection
+        checkParentCollections({_p}, {_id})
+
+# Re-check every collection achievement that lists {_subId} as a sub-requirement.
+# subId can be a registered achievement id OR a raw id such as a task id (task_completionist).
+function checkParentCollections(p: player, subId: text):
+    loop {achievements::*}:
+        set {_parent} to loop-value
+        if {achievement::%{_parent}%::type} is not "collection":
+            continue
+        if {achievement::%{_parent}%::subRequirements::*} contains {_subId}:
+            checkAchievementCompletion({_p}, {_parent})
 
 function awardAchievementXP(p: player, id: text, tier: number = 0):
     set {_type} to {achievement::%{_id}%::type}
@@ -236,9 +245,7 @@ function announceAchievement(p: player, id: text, tier: number = 0):
         set {_name} to "%{_name}% &7(Tier %{_tier}%)"
     send getTr("achievement.unlocked", "&r%{_name}%", "%{_xp}%") to {_p}
 
-# ============================================================
 # RECALCULATION
-# ============================================================
 
 function recalculatePlayerAchievements(p: player):
     set {_uuid} to uuid of {_p}
@@ -273,11 +280,13 @@ function recalculatePlayerAchievements(p: player):
                 set {_achId} to {_id}
                 set {_achRaw} to {_raw}
                 loop {_tiers::*}:
-                    set {_tierIndex} to loop-index-2
+                    set {_tierIndex} to loop-index-2 parsed as number
                     set {_tierThreshold} to loop-value-2
                     if {_achRaw} >= {_tierThreshold}:
                         set {_completed} to true
                         add {achievement::%{_achId}%::xpPerTier::%{_tierIndex}%} to {_totalXP}
+                        # keep the stored tier in sync with raw progress (silent, no announcement)
+                        set {achievement::tier::%{_uuid}%::%{_achId}%} to {_tierIndex}
 
             else:
                 if {_type} = "collection":
@@ -293,6 +302,7 @@ function recalculatePlayerAchievements(p: player):
     set {_level} to xpToLevel({_totalXP})
     set {_oldLevel} to {achievement::level::%{_uuid}%}
     set {achievement::level::%{_uuid}%} to {_level}
+    syncAchievementXP({_p})
 
     # Handle hat unlocks (never lose hats, only gain when level > hat count)
     set {_hatCount} to size of {achievement::unlockedHats::%{_uuid}%::*}
@@ -335,6 +345,54 @@ function levelToXpNeeded(level: number) :: number:
     # XP needed to REACH this level = baseXP * level * (level + 1) / 2
     return {achievement::baseXP} * {_level} * ({_level} + 1) / 2
 
+
+# MINECRAFT XP CONVERSION
+
+function minecraftLevelToXP(level: number) :: number:
+    if {_level} <= 16:
+        return {_level} * {_level} + 6 * {_level}
+    else if {_level} <= 31:
+        return 2.5 * {_level} * {_level} - 40.5 * {_level} + 360
+    else:
+        return 4.5 * {_level} * {_level} - 162.5 * {_level} + 2220
+
+
+function syncAchievementXP(p: player):
+    set {_level} to getPlayerLevel({_p})
+    set {_totalXP} to getPlayerXP({_p})
+
+    # Calculate progress in the achievement system
+    set {_systemStart} to levelToXpNeeded({_level})
+    set {_systemEnd} to levelToXpNeeded({_level} + 1)
+
+    set {_systemProgress} to {_totalXP} - {_systemStart}
+    set {_systemNeeded} to {_systemEnd} - {_systemStart}
+
+    if {_systemNeeded} <= 0:
+        set {_ratio} to 0
+    else:
+        set {_ratio} to {_systemProgress} / {_systemNeeded}
+
+    # Clamp progress between 0 and 100%
+    if {_ratio} < 0:
+        set {_ratio} to 0
+    if {_ratio} > 1:
+        set {_ratio} to 1
+
+    # Calculate equivalent Minecraft XP
+    set {_minecraftStart} to minecraftLevelToXP({_level})
+    set {_minecraftEnd} to minecraftLevelToXP({_level} + 1)
+
+    set {_minecraftNeeded} to {_minecraftEnd} - {_minecraftStart}
+    set {_minecraftProgress} to floor({_minecraftNeeded} * {_ratio})
+
+    set {_minecraftXP} to {_minecraftStart} + {_minecraftProgress}
+
+    # Update player experience
+    set level of {_p} to {_level}
+    set experience of {_p} to {_minecraftXP}
+
+
 function getPlayerXP(p: player) :: number:
     if {achievement::computedXP::%uuid of {_p}%} is not set:
         return 0
@@ -345,9 +403,7 @@ function getPlayerLevel(p: player) :: number:
         return 0
     return {achievement::level::%uuid of {_p}%}
 
-# ============================================================
 # HAT UNLOCKS
-# ============================================================
 
 # Available hats are now initialized in hat.sk on load (single source of truth)
 # This ensures hats are ready before achievement system initializes
@@ -374,9 +430,7 @@ function unlockRandomHat(p: player):
     # Store for end-of-match announcement instead of immediate message
     add {_randomHat} to {achievement::pendingHatAnnouncements::%{_uuid}%::*}
 
-# ============================================================
 # FLUSH (Periodic save)
-# ============================================================
 
 every 10 seconds:
     loop all players:
@@ -390,56 +444,7 @@ function flushAchievementData(p: player):
     # This just clears dirty list
     clear {achievement::dirty::%uuid of {_p}%::*}
 
-# ============================================================
-# LOBBY DISPLAY (Actionbar + Join Title)
-# ============================================================
-
-every 2 seconds:
-    if {game.state} is "waiting":
-        loop all players:
-            set {_level} to getPlayerLevel(loop-player)
-            set {_xp} to getPlayerXP(loop-player)
-            set {_nextXP} to levelToXpNeeded({_level} + 1)
-            set {_currentLevelXP} to levelToXpNeeded({_level})
-            set {_progressXP} to {_xp} - {_currentLevelXP}
-            set {_neededXP} to {_nextXP} - {_currentLevelXP}
-
-            # Progress bar for actionbar
-            set {_barLength} to 10
-            set {_filled} to floor({_progressXP} * {_barLength} / {_neededXP})
-            if {_filled} > {_barLength}:
-                set {_filled} to {_barLength}
-            if {_filled} < 0:
-                set {_filled} to 0
-            set {_bar} to ""
-            loop {_barLength} times:
-                if loop-number <= {_filled}:
-                    set {_bar} to "%{_bar}%&a█"
-                else:
-                    set {_bar} to "%{_bar}%&7░"
-
-            send actionbar getTr("achievement.lobby.actionbar", "%{_level}%", "%{_progressXP}%", "%{_neededXP}%", "%{_bar}%") to loop-player
-
-on join:
-    # Recalculate achievements first
-    recalculatePlayerAchievements(player)
-
-    # Show join title after short delay
-    wait 10 ticks
-    set {_level} to getPlayerLevel(player)
-    set {_xp} to getPlayerXP(player)
-    set {_name} to name of player
-    set {_titleText} to getTr("achievement.lobby.title", "%{_name}%")
-    set {_subtitleText} to getTr("achievement.lobby.subtitle", "%{_level}%", "%{_xp}%")
-    set {_titleJson} to "{""text"":""%{_titleText}%"",""color"":""gold"",""bold"":true}"
-    set {_subtitleJson} to "{""text"":""%{_subtitleText}%"",""color"":""yellow""}"
-    execute console command "title %player% times 10 60 20"
-    execute console command "title %player% title %{_titleJson}%"
-    execute console command "title %player% subtitle %{_subtitleJson}%"
-
-# ============================================================
 # ACHIEVEMENT GUI (Hotbar Slot 8, Lobby Only)
-# ============================================================
 
 command /achievements:
     aliases: conquistas
@@ -473,36 +478,38 @@ function openAchievementGUI(p: player):
     set {_inv} to chest inventory with 6 rows named getTr("achievement.gui.name")
 
     set {_index} to 0
-    set {_allAchievements::*} to {achievements::*}
 
-    # First pass: non-secret achievements
-    loop {_allAchievements::*}:
-        set {_id} to loop-value
-        set {_isSecret} to {achievement::%{_id}%::secret}
-        if {_isSecret} is true:
+    # Single pass: normal achievements are drawn right away, secret ones are
+    # collected and drawn afterwards (at the end of the GUI).
+    loop {achievements::*}:
+        if {achievement::%loop-value%::secret} is true:
+            add loop-value to {_secrets::*}
             continue
-        set {_index} to buildAchievementItem({_p}, {_id}, {_uuid}, {_inv}, {_index})
+        set {_index} to buildAchievementItem({_p}, loop-value, {_uuid}, {_inv}, {_index})
 
-    # Second pass: secret achievements (at the end)
-    loop {_allAchievements::*}:
-        set {_id} to loop-value
-        set {_isSecret} to {achievement::%{_id}%::secret}
-        if {_isSecret} is not true:
-            continue
-        set {_index} to buildAchievementItem({_p}, {_id}, {_uuid}, {_inv}, {_index})
+    loop {_secrets::*}:
+        set {_index} to buildAchievementItem({_p}, loop-value, {_uuid}, {_inv}, {_index})
 
     open {_inv} to {_p}
 
-# Helper function to build a single achievement item for the GUI
+# Helper function to build a single achievement item for the GUI.
+#
+# Lore layout (every type follows it, so all achievements look the same):
+#   <blank>
+#   description (or "Secret" while a secret is still locked)
+#   [collection: <blank> + missing tasks]
+#   <blank>                  <- always present between the description and the XP
+#   [progress line]          <- counter / tiered / collection only
+#   XP line                  <- hidden while a secret is locked
+#   completed / not completed status
 function buildAchievementItem(p: player, id: text, uuid: text, inv: object, index: number) :: number:
     set {_type} to {achievement::%{_id}%::type}
     set {_item} to {achievement::%{_id}%::displayItem} parsed as itemtype
     if {_item} is not set:
         set {_item} to paper
-
+    set {_item} to {_item} with item flag hide attributes
     set {_displayName} to getTr({achievement::%{_id}%::displayName})
     set {_desc} to getTr({achievement::%{_id}%::desc})
-    set {_isSecret} to {achievement::%{_id}%::secret}
 
     set {_raw} to {achievement::raw::%{_uuid}%::%{_id}%}
     if {_raw} is not set:
@@ -510,20 +517,17 @@ function buildAchievementItem(p: player, id: text, uuid: text, inv: object, inde
     set {_completed} to false
     set {_progress} to ""
 
-    set {_isCounter} to false
+    # --- Completion state + progress text, per type ---
     if {_type} = "counter":
-        set {_isCounter} to true
-
-    if {_isCounter} is true:
         set {_threshold} to {achievement::%{_id}%::threshold}
         if {_raw} >= {_threshold}:
             set {_completed} to true
         set {_progress} to getTr("achievement.progress", "%{_raw}%", "%{_threshold}%")
+
     else if {_type} = "milestone":
-        set {_threshold} to {achievement::%{_id}%::threshold}
-        if {_raw} >= {_threshold}:
+        # Binary (done or not done): no progress line
+        if {_raw} >= {achievement::%{_id}%::threshold}:
             set {_completed} to true
-        # Don't show progress for milestones (binary: done or not done)
 
     else if {_type} = "tiered":
         set {_currentTier} to {achievement::tier::%{_uuid}%::%{_id}%}
@@ -535,16 +539,13 @@ function buildAchievementItem(p: player, id: text, uuid: text, inv: object, inde
             set {_tierText} to getTr("achievement.tier", "%{_maxTier}%", "%{_maxTier}%")
             set {_progress} to "%{_tierText}% &a✓"
         else:
-            # Calculate progress within current tier
-            # Tier 0: progress from 0 to tier 1 threshold
-            # Tier N: progress from tier N threshold to tier N+1 threshold
+            # Progress inside the current tier (tier 0 starts at 0, tier N at the tier N threshold)
             set {_prevThreshold} to 0
             if {_currentTier} > 0:
                 set {_prevThreshold} to {achievement::%{_id}%::tiers::%{_currentTier}%}
-            set {_nextTierIndex} to {_currentTier} + 1
-            set {_nextThreshold} to {achievement::%{_id}%::tiers::%{_nextTierIndex}%}
+            set {_nextTierIdx} to {_currentTier} + 1
+            set {_tierNeeded} to {achievement::%{_id}%::tiers::%{_nextTierIdx}%} - {_prevThreshold}
             set {_tierProgress} to {_raw} - {_prevThreshold}
-            set {_tierNeeded} to {_nextThreshold} - {_prevThreshold}
             if {_tierProgress} < 0:
                 set {_tierProgress} to 0
             if {_tierProgress} > {_tierNeeded}:
@@ -555,105 +556,95 @@ function buildAchievementItem(p: player, id: text, uuid: text, inv: object, inde
     else if {_type} = "collection":
         set {_total} to size of {achievement::%{_id}%::subRequirements::*}
         set {_missingList::*} to getCollectionMissing({_p}, {_id})
-        set {_total} to size of {achievement::%{_id}%::subRequirements::*}
         set {_done} to {_total} - size of {_missingList::*}
         if {_done} = {_total}:
             set {_completed} to true
         set {_progress} to getTr("achievement.completed_count", "%{_done}%", "%{_total}%")
 
-    # Handle secret achievements
-    if {_isSecret} is true:
-        if {_completed} is true:
-            # Completed secret: show real item and real description
-            set {_guiItem} to {_item} named "%{_displayName}%"
-            set {_lore::*} to ""
-            add "&7%{_desc}%" to {_lore::*}
-        else:
-            # Incomplete secret: show barrier, title normally, desc as "Secret"
-            set {_guiItem} to barrier named "%{_displayName}%"
-            set {_lore::*} to ""
-            set {_secretText} to getTr("achievement.secret")
-            add "&7%{_secretText}%" to {_lore::*}
-            # Hide progress for incomplete secrets
-            set {_progress} to ""
-    else:
-        # Normal achievement
-        set {_guiItem} to {_item} named "%{_displayName}%"
-        set {_lore::*} to ""
-        add "&7%{_desc}%" to {_lore::*}
+    # --- Secrets: a locked secret shows a barrier, "Secret" and nothing else ---
+    set {_revealed} to true
+    if {achievement::%{_id}%::secret} is true:
+        if {_completed} is not true:
+            set {_revealed} to false
 
-    # Add collection missing tasks as individual lore lines (only for non-secret or completed secrets)
+    if {_revealed} is true:
+        set {_guiItem} to {_item} named "%{_displayName}%"
+        set {_shownDesc} to {_desc}
+    else:
+        set {_guiItem} to barrier named "%{_displayName}%"
+        set {_shownDesc} to getTr("achievement.secret")
+        set {_progress} to ""
+
+    # --- Lore ---
+    set {_lore::*} to ""
+    set {_w::*} to wrapLore("&7%{_shownDesc}%")
+    add {_w::*} to {_lore::*}
+
+    # Collection: list of missing tasks (max 4 lines, the last one gets "+N").
+    # Nothing is added once everything is done, so it looks like any other completed achievement.
     if {_type} = "collection":
-        set {_showCollection} to false
-        if {_isSecret} is not true:
-            set {_showCollection} to true
-        else if {_completed} is true:
-            set {_showCollection} to true
-        if {_showCollection} is true:
+        if {_revealed} is true:
             set {_missingCount} to size of {_missingList::*}
             if {_missingCount} > 0:
                 add "" to {_lore::*}
-                add getTr("achievement.collection.missing") to {_lore::*}
+                set {_w::*} to wrapLore(getTr("achievement.collection.missing"))
+                add {_w::*} to {_lore::*}
                 set {_displayCount} to {_missingCount}
                 if {_displayCount} > 4:
                     set {_displayCount} to 4
+                set {_extra} to {_missingCount} - 4
                 loop {_displayCount} times:
                     set {_i} to loop-number
                     set {_subId} to {_missingList::%{_i}%}
-                    # Get proper display name for missing sub-requirement
+                    # Sub-requirement is either another achievement or a raw task id
                     if {achievements::*} contains {_subId}:
                         set {_taskName} to getTr({achievement::%{_subId}%::displayName})
                     else:
                         set {_taskName} to getTr("taskname.%{_subId}%")
+                    set {_entry} to "&7%{_taskName}%"
                     if all:
                         {_missingCount} > 4
                         {_i} = 4
                     then:
-                        set {_remaining} to {_missingCount} - 4
-                        add "&7%{_taskName}% +%{_remaining}%" to {_lore::*}
-                    else:
-                        add "&7%{_taskName}%" to {_lore::*}
-            else:
-                add "" to {_lore::*}
-                add "&aAll tasks completed!" to {_lore::*}
+                        set {_entry} to "&7%{_taskName}% +%{_extra}%"
+                    set {_w::*} to wrapLore({_entry})
+                    add {_w::*} to {_lore::*}
 
-    # Add progress (only for non-secret or completed secrets)
+    # Blank line between the description block and the progress/XP block.
+    # Types without a progress line (milestone) still get it, so every type looks the same.
     if {_progress} is not "":
         add "" to {_lore::*}
-        add "%{_progress}%" to {_lore::*}
+        set {_w::*} to wrapLore({_progress})
+        add {_w::*} to {_lore::*}
+    else if {_revealed} is true:
+        add "" to {_lore::*}
 
-    # XP display - tiered shows current/next tier XP, others show base XP
-    # Only show XP for non-secret or completed secrets
-    set {_showXP} to false
-    if {_isSecret} is not true:
-        set {_showXP} to true
-    else if {_completed} is true:
-        set {_showXP} to true
-    if {_showXP} is true:
+    # XP: tiered shows total (done) or next tier reward, the others show their base XP
+    if {_revealed} is true:
         if {_type} = "tiered":
             if {_completed} is true:
-                # Show total XP earned from all tiers
                 set {_totalXP} to 0
-                set {_tiers::*} to {achievement::%{_id}%::tiers::*}
-                loop {_tiers::*}:
-                    set {_tierIdx} to loop-index
-                    add {achievement::%{_id}%::xpPerTier::%{_tierIdx}%} to {_totalXP}
-                add getTr("achievement.xp_total", "%{_totalXP}%") to {_lore::*}
+                loop {achievement::%{_id}%::xpPerTier::*}:
+                    add loop-value to {_totalXP}
+                set {_xpText} to getTr("achievement.xp_total", "%{_totalXP}%")
             else:
-                # Show next tier XP reward
-                set {_nextTierIdx} to {_currentTier} + 1
                 set {_nextTierXP} to {achievement::%{_id}%::xpPerTier::%{_nextTierIdx}%}
-                add getTr("achievement.xp_next_tier", "%{_nextTierXP}%") to {_lore::*}
+                set {_xpText} to getTr("achievement.xp_next_tier", "%{_nextTierXP}%")
         else:
-            add getTr("achievement.xp", "%{achievement::%{_id}%::xp}%") to {_lore::*}
+            set {_xpText} to getTr("achievement.xp", "%{achievement::%{_id}%::xp}%")
+        set {_w::*} to wrapLore({_xpText})
+        add {_w::*} to {_lore::*}
 
+    # Status line + glow
     if {_completed} is true:
-        add getTr("achievement.completed_status") to {_lore::*}
+        set {_w::*} to wrapLore(getTr("achievement.completed_status"))
+        add {_w::*} to {_lore::*}
         enchant {_guiItem} with unbreaking 1
         set {_guiItem} to {_guiItem} with item flags hide enchants, hide additional tooltip
     else:
-        if {_isSecret} is not true:
-            add getTr("achievement.not_completed") to {_lore::*}
+        if {achievement::%{_id}%::secret} is not true:
+            set {_w::*} to wrapLore(getTr("achievement.not_completed"))
+            add {_w::*} to {_lore::*}
         set {_guiItem} to {_guiItem} with item flags hide additional tooltip
 
     set lore of {_guiItem} to {_lore::*}
@@ -661,9 +652,7 @@ function buildAchievementItem(p: player, id: text, uuid: text, inv: object, inde
     add 1 to {_index}
     return {_index}
 
-# ============================================================
 # MATCH END ANNOUNCEMENT
-# ============================================================
 
 # Call this from meeting.sk or control.sk when game ends
 function announceLevelUps():
@@ -685,9 +674,7 @@ function announceLevelUps():
                 send getTr("hat.unlocked", "&r%loop-value-2%") to loop-player
             clear {achievement::pendingHatAnnouncements::%{_uuid}%::*}
 
-# ============================================================
 # COLLECTION HELPER
-# ============================================================
 
 # Check if all sub-requirements of a collection achievement are completed
 # Handles three types of sub-requirements:
@@ -741,9 +728,71 @@ function getCollectionMissing(p: player, id: text) :: texts:
             add {_subId} to {_missing::*}
     return {_missing::*}
 
-# ============================================================
 # UTILITIES
-# ============================================================
+
+# Wraps a single line of text to fit within 50 characters per line.
+# Breaks at the nearest space that doesn't exceed 50 chars.
+# Preserves color codes from the start of the text and applies them to each wrapped line.
+# Returns a list of wrapped lines.
+function wrapLore(text: text) :: texts:
+    set {_input} to {_text}
+    clear {_lines::*}
+
+    # Extract leading color codes (e.g., "&7", "&a", "&c", "&r", etc.)
+    # Color codes are & followed by 0-9, a-f, or r
+    set {_colorPrefix} to ""
+    set {_remaining} to {_input}
+    loop 10 times:  # Max reasonable number of leading color codes
+        if {_remaining} starts with "&":
+            # Check if next char is valid color code
+            set {_nextChar} to substring of {_remaining} from 2 to 2
+            if {_nextChar} matches "[0-9a-fr]":
+                set {_colorPrefix} to "%{_colorPrefix}%&%{_nextChar}%"
+                set {_remaining} to substring of {_remaining} from 3 to length of {_remaining}
+            else:
+                # Not a valid color code, stop
+                stop loop
+        else:
+            stop loop
+
+    # Use the remaining text (without leading color codes) for wrapping
+    set {_textToWrap} to {_remaining}
+
+    # If already short enough, return as single line with color prefix
+    if length of {_textToWrap} <= 50:
+        add "%{_colorPrefix}%%{_textToWrap}%" to {_lines::*}
+        return {_lines::*}
+
+    # Process the text word by word
+    set {_words::*} to {_textToWrap} split at " "
+    set {_currentLine} to ""
+
+    loop {_words::*}:
+        set {_word} to loop-value
+        set {_testLine} to "%{_currentLine}%%{_word}%"
+        if length of {_currentLine} > 0:
+            set {_testLine} to "%{_currentLine}% %{_word}%"
+
+        if length of {_testLine} <= 50:
+            # Word fits on current line
+            if length of {_currentLine} > 0:
+                set {_currentLine} to "%{_currentLine}% %{_word}%"
+            else:
+                set {_currentLine} to {_word}
+        else:
+            # Word doesn't fit - finish current line, start new one
+            add "%{_colorPrefix}%%{_currentLine}%" to {_lines::*}
+            set {_currentLine} to {_word}
+
+    # Add the last line if not empty
+    if length of {_currentLine} > 0:
+        add "%{_colorPrefix}%%{_currentLine}%" to {_lines::*}
+
+    return {_lines::*}
+
+# Helper to get wrapped lore lines (returns a list)
+function getWrappedLore(text: text) :: texts:
+    return wrapLore({_text})
 
 command /recalcachievements <player=%player%>:
     permission: op

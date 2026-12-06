@@ -39,12 +39,20 @@ function startMeeting(reporter: player):
     # Mark first meeting started for Early Bird achievement
     set {game.firstMeetingStarted} to true
 
+    # Meeting timer (0 / unset = disabled: the meeting only ends when everyone has voted)
+    delete {meeting.finishing}
+    delete {meeting.timerActive}
+    if {config.meetingDuration} > 0:
+        set {meeting.timeLeft} to {config.meetingDuration}
+    else:
+        delete {meeting.timeLeft}
+
     # SALVAR SABOTAGEM ATIVA
     
 
     set {sabotage.pause} to "none"
     delete {sabotage.reactor.remaining}
-    delete {sabotage.labfire.remaining}
+    delete {sabotage.lab_fire.remaining}
 
     if {sabotage.reactor.active} is true:
         set {sabotage.pause} to "reactor"
@@ -65,13 +73,13 @@ function startMeeting(reporter: player):
         wait 2 ticks
         play sound "block.bell.use" with volume 10 and pitch 0.8 to loop-player
     set {game.state} to "meeting"
+    set {meeting.timerActive} to true
     updateCall()
-    execute console command "team empty players"
-    execute console command "kill @e[type=minecraft:armor_stand,tag=among_body]"
-
+    updateNameTags()
+    clearBodies()
     teleportMeeting()
 
-    execute console command "effect clear @a minecraft:blindness"
+    remove blindness from all players
 
     set {sabotage.doors.active} to true
 
@@ -136,9 +144,14 @@ on right click on armor stand:
         startMeeting(player)
 
 command /votar:
+    aliases: /vote
     trigger:
 
         if {game.state} is not "meeting":
+            send getTr("meeting.noMeeting")
+            stop
+
+        if {meeting.finishing} is true:
             send getTr("meeting.noMeeting")
             stop
 
@@ -212,6 +225,10 @@ on inventory click:
 
     cancel event
 
+    if {meeting.finishing} is true:
+        close player's inventory
+        stop
+
     set {_slot} to index of clicked slot
 
     
@@ -275,6 +292,9 @@ on inventory click:
 
 function checkVotes():
 
+    if {meeting.finishing} is true:
+        stop
+
     set {_alive} to 0
     set {_voted} to 0
 
@@ -289,8 +309,18 @@ function checkVotes():
 
     if {_alive} = {_voted}:
         finishVoting()
+    else:
+        # Refresh the meeting scoreboard right away (voted counter)
+        loop all players:
+            updateScoreboard(loop-player)
 
 function finishVoting():
+
+    # Re-entrance guard (timer + last vote could both try to finish the meeting)
+    if {meeting.finishing} is true:
+        stop
+    set {meeting.finishing} to true
+    set {meeting.timerActive} to false
 
     if {votes.skip} is not set:
         set {votes.skip} to 0
@@ -336,7 +366,10 @@ function finishVoting():
             if {_votes} is not set:
                 set {_votes} to 0
 
-            if {vote.%uuid of loop-player%} is getTr("meeting.skip"):
+            if {vote.%uuid of loop-player%} is not set:
+                # Didn't vote before the time ran out: counts for nothing (NOT a skip)
+                set {_vote} to getTr("meeting.didNotVote")
+            else if {vote.%uuid of loop-player%} is getTr("meeting.skip"):
                 set {_vote} to getTr("meeting.skip")
             else:
                 set {_player} to {vote.%uuid of loop-player%} parsed as player
@@ -354,46 +387,55 @@ function finishVoting():
 
     broadcast ""
 
+    # Achievement tracking: votes received (perfect_impostor).
+    # Counted in EVERY meeting (ejection, tie or skip) and BEFORE the ejection starts,
+    # so the player about to be ejected is still counted.
+    loop all players:
+        if {game.ghosts::*} contains loop-player:
+            continue
+        set {_targetUUID} to uuid of loop-player
+        if {votes.%{_targetUUID}%} is set:
+            add {votes.%{_targetUUID}%} to {game.votesReceived::%{_targetUUID}%}
+
     if {_tie} is true:
         broadcast getTr("meeting.tie")
-        typewriterSubtitle(getTr("meeting.tie"), "yellow")
+        typewriterSubtitle(getTr("meeting.tie"), "e")
         teleportMeeting()
         set {game.state} to "running"
         updateCall()
 
     else if {_winner} is "skip":
         broadcast getTr("meeting.skip")
-        typewriterSubtitle(getTr("meeting.skipped"), "green")
+        typewriterSubtitle(getTr("meeting.skipped"), "a")
         teleportMeeting()
         set {game.state} to "running"
         updateCall()
 
     else:
-        kickPlayer({_winner})
-
-        # Track votes received by ALL players who received votes (for perfect_impostor achievement)
-        loop all players:
-            if {game.ghosts::*} contains loop-value:
-                continue
-            set {_targetUUID} to uuid of loop-value
-            if {votes.%{_targetUUID}%} is set:
-                add {votes.%{_targetUUID}%} to {game.votesReceived.%{_targetUUID}%}
-
-        # Track correct votes for achievement (applied at end of match to not reveal impostor)
-        if {game.impostors::*} contains {_winner}:
-            loop all players:
-                if {vote.%uuid of loop-value%} is uuid of {_winner}:
-                    add 1 to {game.correctVotesThisMatch.%uuid of loop-value%}
+        # Vote-based achievements run BEFORE kickPlayer(): it waits several seconds and
+        # kills the ejected player, and the vote data is wiped right after this block.
+        set {_winnerUUID} to uuid of {_winner}
 
         # Achievement: Jester (ejected while having voted for yourself)
         if {vote.%{_winnerUUID}%} is {_winnerUUID}:
             addAchievementProgress({_winner}, "jester", 1)
+
+        # Track correct votes for achievement (applied at end of match to not reveal impostor)
+        if {game.impostors::*} contains {_winner}:
+            loop all players:
+                if {vote.%uuid of loop-value%} is {_winnerUUID}:
+                    add 1 to {game.correctVotesThisMatch::%uuid of loop-value%}
+
+        kickPlayer({_winner})
 
     loop all players:
         delete {vote.%uuid of loop-player%}
         delete {voteSlot.%uuid of loop-player%::*}
         delete {votes.%uuid of loop-player%}
     delete {votes.skip}
+    delete {meeting.timeLeft}
+    delete {meeting.timerActive}
+    delete {meeting.finishing}
 
     loop {doorCount} times:
         animateDoor({doors::%loop-number%::*}, false)
@@ -419,13 +461,40 @@ function finishVoting():
     delete {sabotage.pause}
     set {meeting.cooldown.remaining} to {config.postMeetingCooldown}
     startKillCooldown({config.postMeetingKillCooldown})
-    execute console command "team join players @a"
+    updateNameTags()
 
 
 every 1 second:
     if {meeting.cooldown.remaining} is set:
         if {meeting.cooldown.remaining} > 0:
             remove 1 from {meeting.cooldown.remaining}
+
+every 1 second:
+    if {game.state} is not "meeting":
+        stop
+    if {meeting.timerActive} is not true:
+        stop
+    if {meeting.finishing} is true:
+        stop
+
+    if {meeting.timeLeft} is set:
+        remove 1 from {meeting.timeLeft}
+
+        if {meeting.timeLeft} <= 0:
+            set {meeting.timeLeft} to 0
+            broadcast getTr("meeting.timeUp")
+            play sound "block.note_block.bell" with volume 1 and pitch 0.7 to all players
+            loop all players:
+                close loop-player's inventory
+                updateScoreboard(loop-player)
+            finishVoting()
+            stop
+
+        if {meeting.timeLeft} <= 10:
+            play sound "block.note_block.hat" with volume 0.6 and pitch 1.5 to all players
+
+    loop all players:
+        updateScoreboard(loop-player)
 
 on right click:
     if tool of player is book:

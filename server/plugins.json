@@ -1,5 +1,5 @@
 {
-  "minecraftVersion": "1.21.11",
+  "minecraftVersion": "26.3",
   "plugins": [
     {
       "name": "DiSky",
@@ -12,6 +12,12 @@
       "source": "github",
       "repo": "kejonaMC/floodgate-skript",
       "version": "1.2"
+    },
+    {
+      "name": "skript-reflect",
+      "source": "github",
+      "repo": "SkriptLang/skript-reflect",
+      "version": "2.6.3"
     },
     {
       "name": "Floodgate",
@@ -37,28 +43,25 @@
     },
     {
       "name": "ProtocolLib",
-      "source": "github",
+      "source": "github-actions",
       "repo": "dmulloy2/ProtocolLib",
-      "version": "5.4.0",
-      "assetRegex": "^ProtocolLib\\.jar$"
+      "version": "5.5.0-SNAPSHOT (build #79)",
+      "runId": "45750451183",
+      "artifact": "ProtocolLib",
+      "fileName": "ProtocolLib.jar",
+      "artifactSha256": "aaab979d556a9f13aab63a37c6395829dcdcfe9cebcaabb92bcbbd0fdcafc2ac"
     },
     {
       "name": "SkBee",
       "source": "modrinth",
       "slug": "skbee",
-      "version": "3.25.1"
+      "version": "3.26.0"
     },
     {
       "name": "Skript",
       "source": "github",
       "repo": "SkriptLang/Skript",
       "version": "2.17.1"
-    },
-    {
-      "name": "TAB",
-      "source": "github",
-      "repo": "NEZNAMY/TAB",
-      "version": "6.1.0"
     },
     {
       "name": "ViaVersion",

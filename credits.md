@@ -1,18 +1,18 @@
-# Credits
+# 🤝 Credits
+
+[← Back to README](README.md) · 🇧🇷 [Português](Portugues_BR/credits.md)
 
 ## Developer / Project Creator
 
-**LucMoreira** (Look at me!)
+**LucMoreira** *(Look at me!)*
 
-Responsible for the conception, development, and implementation of the **AmongMC** project.
+Responsible for the conception, development, and implementation of **AmongMC**.
 
-Main responsibilities:
-
-- Creation of game mechanics;
-- Development of systems in Skript;
-- Implementation of game features and logic;
-- Overall project planning and structure;
-- Construction and organization of the rooms.
+- Creation of the game mechanics
+- Development of the systems in Skript
+- Implementation of game features and logic
+- Overall project planning and structure
+- Construction and organization of the rooms
 
 ---
 
@@ -20,18 +20,16 @@ Main responsibilities:
 
 **Vipandinha1419**
 
-Responsible for the visual design of the map.
+Responsible for the visual design of the map, and a huge help throughout the project.
 
-Contributions:
-
-- Environment decoration;
-- Creation of the map's visual atmosphere.
+- Environment decoration
+- Creation of the map's visual atmosphere
 
 ---
 
 ## Beta Testers
 
-Special thanks to the players who helped with testing, finding issues, suggesting improvements, and contributing to the development of the project:
+Special thanks to the players who helped by testing, finding issues, suggesting improvements, and contributing to the development of the project:
 
 - **Vipandinha1419**
 - **Erique**
@@ -42,4 +40,10 @@ Special thanks to the players who helped with testing, finding issues, suggestin
 
 ---
 
-Thank you to everyone who contributed to making this project possible!
+## Third-Party Plugins
+
+AmongMC wouldn't be possible without the free plugins made by the community. See [license.md](license.md) for the full list.
+
+---
+
+Thank you to everyone who helped make this project possible! 💙

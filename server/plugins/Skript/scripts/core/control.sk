@@ -1,17 +1,24 @@
 function resetGame():
 
     set {game.state} to "waiting"
-    execute console command "team empty players"
+
+
+    updateNameTags()
     updateCall()
+    updateTab()
 
     delete {game.completedTasks}
     delete {game.totalTasks}
 
     # Reset achievement tracking variables
+    # (per-player trackers are LIST variables keyed by uuid, so `delete {x::*}` really clears them)
     delete {game.impostorKillsTotal}
     delete {game.impostorKills::*}
     delete {game.votesReceived::*}
     delete {game.correctVotesThisMatch::*}
+    delete {game.earlyBirdKills::*}
+    delete {game.firstMeetingStarted}
+    delete {game.matchSize}
     delete {game.firstTaskCompletion}
     delete {game.winReason}
 
@@ -27,7 +34,7 @@ function resetGame():
 
     add 1 to {game.session}
 
-    execute console command "kill @e[type=minecraft:armor_stand,tag=among_body]"
+    clearBodies()
 
     loop all players:
         delete {playerTasks.%uuid of loop-player%::*}
@@ -39,6 +46,7 @@ function resetGame():
         delete {reagent.ready.%uuid of loop-player%}
         delete {reagent.processing.%uuid of loop-player%}
         delete {nav.failures.%uuid of loop-player%}
+        delete {playerGrouped.%uuid of loop-player%}
 
         close loop-player's inventory
 
@@ -67,8 +75,8 @@ function resetGame():
     delete {lab.fire.2}
 
     loop 5 times:
-        set {_z} to 206 - loop-number + 1
-        execute console command "setblock 129 -58 %{_z}% minecraft:lever[face=wall,facing=west,powered=false]"
+        set {_z} to 207 - loop-number
+        set block at location(129, -58, {_z}, world("amongmc")) to minecraft:lever[face=wall;facing=west;powered=false]
 
     delete {reactor.left}
     delete {reactor.right}
@@ -78,6 +86,9 @@ function resetGame():
     delete {sabotage.reactor.rightPressed}
 
     delete {meeting.cooldown.remaining}
+    delete {meeting.timeLeft}
+    delete {meeting.timerActive}
+    delete {meeting.finishing}
 
     loop all players:
         delete {meeting.callsLeft.%uuid of loop-player%}
@@ -99,8 +110,7 @@ function resetGame():
     loop all players:
 
         clear inventory of loop-player
-
-        execute console command "effect clear %loop-player% minecraft:blindness"
+        remove blindness from loop-player
 
         reveal loop-player to all players
 
@@ -145,20 +155,16 @@ command /start:
         loop all players:
             add loop-player to {game.crewmates::*}
 
-            execute console command "title %loop-player% times 0 20 5"
-            execute console command "title %loop-player% title {""text"":""3"",""color"":""yellow""}"
+        send title "&e3" to all players for 20 ticks with fade in 0 ticks and fade out 5 ticks
+
 
         wait 1 second
 
-        loop all players:
-            execute console command "title %loop-player% times 0 20 5"
-            execute console command "title %loop-player% title {""text"":""2"",""color"":""gold""}"
+        send title "&62" to all players for 20 ticks with fade in 0 ticks and fade out 5 ticks
 
         wait 1 second
 
-        loop all players:
-            execute console command "title %loop-player% times 0 20 5"
-            execute console command "title %loop-player% title {""text"":""1"",""color"":""red""}"
+        send title "&c1" to all players for 20 ticks with fade in 0 ticks and fade out 5 ticks
 
         wait 1 second
 
@@ -167,10 +173,13 @@ command /start:
         delete {game.earlyBirdKills::*}
         delete {game.firstMeetingStarted}
         updateCall()
-        execute console command "team join players @a"
+        updateTab()
+        updateNameTags()
         
         set {_count} to {config.impostors}
         set {_players} to size of all players
+        # Players at match start (used by the Pacifist achievement: 6+ players)
+        set {game.matchSize} to {_players}
 
         if {_players} <= 6:
             set {_max} to 1
@@ -217,9 +226,7 @@ command /start:
 
         loop {game.impostors::*}:
 
-            execute console command "title %loop-value% times 10 20 5"
-            execute console command "title %loop-value% title {""text"":""%getTr("control.impostorTitle")%"",""bold"":true,""color"":""dark_red""}"
-            execute console command "title %loop-value% subtitle {""text"":""%getTr("control.impostorSubtitle")%"",""color"":""gray""}"
+            send title "&4&l%getTr("control.impostorTitle")%" with subtitle "&7%getTr("control.impostorSubtitle")%" to loop-value for 20 ticks with fade in 10 ticks and fade out 5 ticks
 
             play sound "block.beacon.activate" with volume 1 and pitch 0.7 to loop-value
             play sound "entity.warden.nearby_close" with volume 1 and pitch 0.8 to loop-value
@@ -230,13 +237,15 @@ command /start:
             send getTr("control.youAreImpostor2") to loop-value
             send getTr("control.youAreImpostor3") to loop-value
             send getTr("control.youAreImpostor4") to loop-value
+            if impostorChatMode() = 2:
+                send getTr("chat.imp.hint.meetings") to loop-value
+            else if impostorChatMode() = 3:
+                send getTr("chat.imp.hint.always") to loop-value
             send "&8&m----------------------------------------" to loop-value
 
         loop {game.crewmates::*}:
 
-            execute console command "title %loop-value% times 10 20 5"
-            execute console command "title %loop-value% title {""text"":""%getTr("control.crewmateTitle")%"",""bold"":true,""color"":""aqua""}"
-            execute console command "title %loop-value% subtitle {""text"":""%getTr("control.crewmateSubtitle")%"",""color"":""gray""}"
+            send title "&b&l%getTr("control.crewmateTitle")%" with subtitle "&7%getTr("control.crewmateSubtitle")%" to loop-value for 20 ticks with fade in 10 ticks and fade out 5 ticks
 
             play sound "entity.player.levelup" with volume 1 and pitch 0.8 to loop-value
             play sound "block.beacon.activate" with volume 1 and pitch 1.2 to loop-value
@@ -307,22 +316,18 @@ function endGame(winner: text):
         loop all players:
 
             if {game.impostors::*} contains loop-player:
-                execute console command "title %loop-player% title {""text"":""%getTr("control.defeatTitle")%"",""color"":""red"",""bold"":true}"
-                execute console command "title %loop-player% subtitle {""text"":""%getTr("control.crewmatesWinTitle")%"",""color"":""gray""}"
+                send title "&c&l%getTr("control.defeatTitle")%" with subtitle "&7%getTr("control.crewmatesWinTitle")%" to loop-player
             else:
-                execute console command "title %loop-player% title {""text"":""%getTr("control.victoryTitle")%"",""color"":""aqua"",""bold"":true}"
-                execute console command "title %loop-player% subtitle {""text"":""%getTr("control.crewmatesWinTitle")%"",""color"":""gray""}"
+                send title "&b&l%getTr("control.victoryTitle")%" with subtitle "&7%getTr("control.crewmatesWinTitle")%" to loop-player
 
     else:
 
         loop all players:
 
             if {game.impostors::*} contains loop-player:
-                execute console command "title %loop-player% title {""text"":""%getTr("control.victoryTitle")%"",""color"":""red"",""bold"":true}"
-                execute console command "title %loop-player% subtitle {""text"":""%getTr("control.impostorsWinTitle")%"",""color"":""gray""}"
+                send title "&c&l%getTr("control.victoryTitle")%" with subtitle "&7%getTr("control.impostorsWinTitle")%" to loop-player
             else:
-                execute console command "title %loop-player% title {""text"":""%getTr("control.defeatTitle")%"",""color"":""aqua"",""bold"":true}"
-                execute console command "title %loop-player% subtitle {""text"":""%getTr("control.impostorsWinTitle")%"",""color"":""gray""}"
+                send title "&b&l%getTr("control.defeatTitle")%" with subtitle "&7%getTr("control.impostorsWinTitle")%" to loop-player
 
     broadcast ""
     broadcast getTr("control.gameOverHeader")
@@ -345,9 +350,9 @@ function endGame(winner: text):
 
     # Achievement: correct votes (apply stored progress from this match)
     loop all players:
-        if {game.correctVotesThisMatch.%uuid of loop-value%} is set:
-            addAchievementProgress(loop-value, "correct_votes_tiered", {game.correctVotesThisMatch.%uuid of loop-value%})
-            delete {game.correctVotesThisMatch.%uuid of loop-value%}
+        if {game.correctVotesThisMatch::%uuid of loop-value%} is set:
+            addAchievementProgress(loop-value, "correct_votes_tiered", {game.correctVotesThisMatch::%uuid of loop-value%})
+            delete {game.correctVotesThisMatch::%uuid of loop-value%}
 
     wait 6 seconds
 
@@ -499,3 +504,31 @@ function updatechances():
             set {chance.%{_uuid}%} to 10
 
 
+function updateTab():
+    loop all players:
+        set {_viewer} to loop-player-1
+
+        loop all players:
+            set {_target} to loop-player-2
+            if {_viewer} is not {_target}:
+                if {game.state} is "running":
+                    {_viewer}.unlistPlayer({_target})
+                else:
+                    {_viewer}.listPlayer({_target})
+
+
+
+function updateNameTags():
+    if {game.state} is "running":
+        loop all players:
+            set team of loop-player to team named "players"
+    else:
+        loop all players:
+            remove loop-player from team named "players"
+
+    if {game.state} is "waiting":
+        remove "1219aa1c-c8c9-410e-a044-dca58c21f428" parsed as entity from team named "players"
+        remove "3d9ce721-4bca-4247-a10d-da5aaba77159" parsed as entity from team named "players"
+    else:
+        set team of "1219aa1c-c8c9-410e-a044-dca58c21f428" parsed as entity to team named "players"
+        set team of "3d9ce721-4bca-4247-a10d-da5aaba77159" parsed as entity to team named "players"

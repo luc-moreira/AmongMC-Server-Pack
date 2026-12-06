@@ -53,3 +53,6 @@ server/.install-manifest.json
 server/plugins/Geyser-Spigot/nethernet/identity.pem
 /server/plugins/SkinsRestorer
 /server/plugins/Skript/scripts/.VSCodeCounter
+server/.paper/console_history
+server/.paper/version_history.json
+/server/amongmc/players

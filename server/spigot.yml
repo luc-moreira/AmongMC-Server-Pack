@@ -49,6 +49,7 @@ advancements:
   - minecraft:story/disabled
 world-settings:
   default:
+    seed-abandonedcamp: 91231127
     below-zero-generation-in-existing-chunks: true
     enable-zombie-pigmen-portal-spawns: true
     zombie-aggressive-towards-villager: true
@@ -163,7 +164,7 @@ world-settings:
       display: 128
       other: 64
     verbose: false
-config-version: 12
+config-version: 13
 commands:
   silent-commandblock-console: false
   log: true

@@ -2,7 +2,7 @@ function organize_books(p: player, step: number):
 
     set {_pool::*} to 1, 2, 3, 4, 5, 6, 7, 8, 9
 
-    set {_inv} to chest inventory with 1 row named "&6%getTr("taskname.organize_books")%"
+    set {_inv} to chest inventory with 1 row named getTr("taskname.organize_books")
 
     loop 9 times:
 
@@ -42,7 +42,7 @@ on inventory click:
     if holder of event-inventory is set:
         stop
 
-    if name of event-inventory is not "&6%getTr("taskname.organize_books")%":
+    if name of event-inventory is not getTr("taskname.organize_books"):
         stop
     if click type is left mouse button with shift or right mouse button with shift:
         cancel event
@@ -61,6 +61,12 @@ on inventory click:
 
                     stop loop
 
+    # The old code `stop`ped as soon as a book was not in ascending position, so the
+    # reverse check below it was unreachable and Horrible Librarian could never unlock.
+    # Now both orders are evaluated in one pass: ascending (I..IX) or exact reverse (IX..I)
+    # complete the task; the reverse one also unlocks the secret achievement.
+    set {_isAscending} to true
+    set {_isReverse} to true
     loop 9 times:
 
         set {_item} to slot (loop-number - 1) of event-inventory
@@ -68,16 +74,17 @@ on inventory click:
         if {_item} is air:
             stop
 
-        if int tag "AmongMCBook" of custom nbt of {_item} is not loop-number:
-            stop
-
-    set {_isReverse} to true
-    loop 9 times:
-        set {_item} to slot (loop-number - 1) of event-inventory
         set {_bookNum} to int tag "AmongMCBook" of custom nbt of {_item}
+        if {_bookNum} is not loop-number:
+            set {_isAscending} to false
         set {_expected} to 10 - loop-number
         if {_bookNum} is not {_expected}:
             set {_isReverse} to false
+
+    if {_isAscending} is not true:
+        if {_isReverse} is not true:
+            stop
+
     if {_isReverse} is true:
         addAchievementProgress(player, "reverse_librarian", 1)
 
@@ -86,7 +93,7 @@ on inventory click:
 
 on inventory close:
 
-    if name of event-inventory is "&6%getTr("taskname.organize_books")%":
+    if name of event-inventory is getTr("taskname.organize_books"):
 
         if player's cursor slot is not air:
             set player's cursor slot to air

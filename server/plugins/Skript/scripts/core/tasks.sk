@@ -156,6 +156,10 @@ function completeTask(p: player, id: text):
         add 1 to {_currentRaw}
         set {achievement::raw::%uuid of {_p}%::%{_taskId}%} to {_currentRaw}
 
+        # Raw task ids are sub-requirements of task_completionist: re-check it now.
+        # (It was never checked before, so it never announced / flagged as completed.)
+        checkParentCollections({_p}, {_taskId})
+
         if {game.impostors::*} does not contain {_p}:
             if {game.ghosts::*} does not contain {_p}:
                 if size of {playerTasks.%uuid of {_p}%::*} = 0:
@@ -341,7 +345,6 @@ every 2 seconds:
 
 
 on click:
-
     if {game.state} is not "running":
         stop
 
@@ -361,11 +364,10 @@ on click:
         stop
 
     # Prevent race condition: 500ms cooldown after opening a task
-    if {task.cooldown.%uuid of player%} is set:
-        stop
-    set {task.cooldown.%uuid of player%} to true
-    wait 500 milliseconds
-    delete {task.cooldown.%uuid of player%}
+    if {task.lastOpened.%uuid of player%} is set:
+        if difference between now and {task.lastOpened.%uuid of player%} < 500 milliseconds:
+            stop
+    set {task.lastOpened.%uuid of player%} to now
 
     if {task.%{_id}%.ordered} is true:
 

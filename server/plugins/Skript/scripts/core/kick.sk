@@ -21,8 +21,7 @@ function kickPlayer(p: player):
     else:
         wait 3 seconds
 
-    
-    execute console command "fill 134 -57 218 134 -59 220 air"
+    set all blocks within location(134, -57, 218, world("amongmc")) and location(134, -59, 220, world("amongmc")) to air
 
     wait 5 ticks
     
@@ -30,8 +29,8 @@ function kickPlayer(p: player):
 
     wait 10 ticks
 
-    execute console command "fill 134 -57 218 134 -59 220 iron_block"
-    
+    set all blocks within location(134, -57, 218, world("amongmc")) and location(134, -59, 220, world("amongmc")) to iron_block
+
     kill({_p})
     teleportMeeting()
 
@@ -48,8 +47,7 @@ function typewriterSubtitle(text: text, color: text, delay: timespan = 2 ticks):
 
         set {_current} to "%{_current}%%character at loop-number of {_text}%"
 
-        execute console command "title @a times 0 20 5"
-        execute console command "title @a title {""text"":""%{_current}%"", ""color"":""%{_color}%""}"
+        send title "&%{_color}%%{_current}%" to all players for 20 ticks with fade in 0 ticks and fade out 5 ticks
 
         wait {_delay}
 
@@ -58,14 +56,14 @@ function showEjectMessage(p: player):
     # Primeira mensagem
     if {game.impostors::*} contains {_p}:
         if {config.confirmEjects} is true:
-            typewriterSubtitle(getTr("kick.wasImpostor", "%{_p}%"), "red")
+            typewriterSubtitle(getTr("kick.wasImpostor", "%{_p}%"), "c")
         else:
-            typewriterSubtitle(getTr("kick.wasEjected", "%{_p}%"), "gray")
+            typewriterSubtitle(getTr("kick.wasEjected", "%{_p}%"), "7")
     else:
         if {config.confirmEjects} is true:
-            typewriterSubtitle(getTr("kick.wasNotImpostor", "%{_p}%"), "aqua")
+            typewriterSubtitle(getTr("kick.wasNotImpostor", "%{_p}%"), "b")
         else:
-            typewriterSubtitle(getTr("kick.wasEjected", "%{_p}%"), "gray")
+            typewriterSubtitle(getTr("kick.wasEjected", "%{_p}%"), "7")
 
     if {config.confirmEjects} is true:
         wait 3 seconds
@@ -80,6 +78,6 @@ function showEjectMessage(p: player):
                 add 1 to {_remaining}
 
         if {_remaining} = 1:
-            typewriterSubtitle(getTr("kick.oneRemaining"), "red")
+            typewriterSubtitle(getTr("kick.oneRemaining"), "c")
         else:
-            typewriterSubtitle(getTr("kick.manyRemaining", "%{_remaining}%"), "red")
+            typewriterSubtitle(getTr("kick.manyRemaining", "%{_remaining}%"), "c")

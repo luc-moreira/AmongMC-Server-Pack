@@ -7,7 +7,7 @@ function tune_radio(p: player, step: number):
         stop
 
 
-    set {_inv} to chest inventory with 6 rows named "&6%getTr("taskname.tune_radio")%"
+    set {_inv} to chest inventory with 6 rows named getTr("taskname.tune_radio")
 
     loop 54 times:
         set slot (loop-number - 1) of {_inv} to gray stained glass pane named " "
@@ -57,7 +57,7 @@ function moveRadio(p: player, radio: number, session: number):
     if {_session} is not {radio.session.%uuid of {_p}%}:
         stop
 
-    if name of {_p}'s current inventory is not "&6%getTr("taskname.tune_radio")%":
+    if name of {_p}'s current inventory is not getTr("taskname.tune_radio"):
         stop
 
     if {radio.done.%uuid of {_p}%.%{_radio}%} is true:
@@ -87,7 +87,7 @@ function moveRadio(p: player, radio: number, session: number):
 
 function drawRadio(p: player):
 
-    if name of {_p}'s current inventory is not "&6%getTr("taskname.tune_radio")%":
+    if name of {_p}'s current inventory is not getTr("taskname.tune_radio"):
         stop
 
     set {_inv} to {_p}'s current inventory
@@ -160,7 +160,7 @@ on inventory click:
     if holder of event-inventory is set:
         stop
 
-    if name of event-inventory is not "&6%getTr("taskname.tune_radio")%":
+    if name of event-inventory is not getTr("taskname.tune_radio"):
         stop
 
     cancel event
@@ -224,7 +224,7 @@ on inventory click:
 
 on inventory close:
 
-    if name of event-inventory is not "&6%getTr("taskname.tune_radio")%":
+    if name of event-inventory is not getTr("taskname.tune_radio"):
         stop
 
     set {radio.running.%uuid of player%} to false

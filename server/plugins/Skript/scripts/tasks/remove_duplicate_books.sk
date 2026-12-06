@@ -1,6 +1,6 @@
 function remove_duplicate_books(p: player, step: number):
 
-    set {_inv} to chest inventory with 3 rows named "&6%getTr("taskname.remove_duplicate_books")%"
+    set {_inv} to chest inventory with 3 rows named getTr("taskname.remove_duplicate_books")
 
     delete {library.duplicateTitles.%uuid of {_p}%::*}
     delete {library.copy.%uuid of {_p}%::*}
@@ -83,7 +83,7 @@ on inventory click:
     if holder of event-inventory is set:
         stop
 
-    if name of event-inventory is not "&6%getTr("taskname.remove_duplicate_books")%":
+    if name of event-inventory is not getTr("taskname.remove_duplicate_books"):
         stop
 
     if click type is left mouse button with shift or right mouse button with shift or double click using mouse:
@@ -173,7 +173,7 @@ on inventory click:
 
 on inventory close:
 
-    if name of event-inventory is "&6%getTr("taskname.remove_duplicate_books")%":
+    if name of event-inventory is getTr("taskname.remove_duplicate_books"):
 
         if player's cursor slot is not air:
             set player's cursor slot to air

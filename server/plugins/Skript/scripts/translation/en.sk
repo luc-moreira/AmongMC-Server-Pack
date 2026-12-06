@@ -69,6 +69,8 @@ function loadEn():
     registerTranslation("en", "meeting.cannotStartDuringSabotage", "&cYou can't start a meeting during a sabotage!")
     registerTranslation("en", "meeting.noMeeting", "&cThere is no meeting in progress.")
     registerTranslation("en", "meeting.ghostsCannotVote", "&cGhosts can't vote.")
+    registerTranslation("en", "meeting.timeUp", "&cTime is up! Voting is over.")
+    registerTranslation("en", "meeting.didNotVote", "&8Did not vote")
     registerTranslation("en", "meeting.alreadyVoted", "&cYou already voted.")
 
     # sabotage
@@ -208,7 +210,6 @@ function loadEn():
 
     registerTranslation("en", "config.anonymousVotes", "&fAnonymous Votes: {1}")
     registerTranslation("en", "config.confirmEjects", "&fConfirm Ejects: {1}")
-    registerTranslation("en", "config.impostorsKnowEachOther", "&cImp. Know E. Other: {1}")
 
     registerTranslation("en", "config.impostorFairChance", "&eImpostor Fair Chance: {1}")
 
@@ -228,6 +229,19 @@ function loadEn():
     registerTranslation("en", "config.doorDuration", "&7Door Duration: {1}s")
 
     registerTranslation("en", "config.initialMeetingCooldown", "&bInitial Meeting Cooldown: {1}s")
+    registerTranslation("en", "config.meetingDuration", "&dMeeting Duration: {1}")
+    registerTranslation("en", "config.meetingDuration.off", "&cOFF")
+    registerTranslation("en", "config.impKnow", "&cImpostors Know Each Other: {1}")
+    registerTranslation("en", "config.impKnow.0", "&cNo")
+    registerTranslation("en", "config.impKnow.1", "&eYes, no chat")
+    registerTranslation("en", "config.impKnow.2", "&aWith chat in meetings")
+    registerTranslation("en", "config.impKnow.3", "&aWith chat always")
+    registerTranslation("en", "config.cycleLeft", "&7Left click: next option")
+    registerTranslation("en", "config.cycleRight", "&7Right click: previous option")
+    registerTranslation("en", "config.header.general", "&f&lGeneral")
+    registerTranslation("en", "config.header.impostors", "&c&lImpostors")
+    registerTranslation("en", "config.header.meetings", "&e&lMeetings")
+    registerTranslation("en", "config.header.sabotage", "&6&lSabotage")
     registerTranslation("en", "config.postMeetingCooldown", "&9Post-Meeting Meeting Cooldown: {1}s")
 
     registerTranslation("en", "config.startGame", "&a&lSTART GAME")
@@ -342,8 +356,15 @@ function loadEn():
 
     registerTranslation("en", "scoreboard.anonymousVotes", "&fAnonymous Votes: {1}")
     registerTranslation("en", "scoreboard.confirmEjects", "&fConfirm Eject: {1}")
-    registerTranslation("en", "scoreboard.impostorsKnowEachOther", "&fImp. Know E. Other: {1}")
 
+    registerTranslation("en", "scoreboard.meetingDuration", "&fMeeting Time: {1}")
+    registerTranslation("en", "scoreboard.meetingTime", "&eMeeting Time: {1}")
+    registerTranslation("en", "scoreboard.meetingAlive", "&7Alive: &a{1}&7/&f{2}")
+    registerTranslation("en", "scoreboard.meetingVoted", "&7Voted: &a{1}&7/&e{2}")
+    registerTranslation("en", "scoreboard.impKnow.0", "&fImp. Know E. Other: &cNo")
+    registerTranslation("en", "scoreboard.impKnow.1", "&fImp. Chat: &cNo")
+    registerTranslation("en", "scoreboard.impKnow.2", "&fImp. Chat: &eMeetings")
+    registerTranslation("en", "scoreboard.impKnow.3", "&fImp. Chat: &aAlways")
     registerTranslation("en", "scoreboard.dynamicTasks", "&fDynamic Tasks: {1}")
     registerTranslation("en", "scoreboard.completedTasks", "&7Completed Tasks: &e{1}&7/&a{2}")
     registerTranslation("en", "scoreboard.ready", "Ready!")
@@ -385,7 +406,7 @@ function loadEn():
 
     # admin
 
-    registerTranslation("en", "admin.title", "&8Admin")
+    registerTranslation("en", "admin.title", "Admin")
     registerTranslation("en", "admin.cooldown", "&cAdmin is reloading. Please wait.")
     registerTranslation("en", "admin.location", "&7{1} &eis in &f{2}&e")
 
@@ -651,10 +672,10 @@ function loadEn():
     registerTranslation("en", "achievement.ghost_win.desc", "Win as a ghost")
 
     registerTranslation("en", "achievement.pacifist_impostor.name", "Pacifist")
-    registerTranslation("en", "achievement.pacifist_impostor.desc", "Win as impostor without any crewmate being killed (ejections allowed)")
+    registerTranslation("en", "achievement.pacifist_impostor.desc", "Win as impostor without any crewmate being killed (ejections allowed) in a 6+ players match")
 
     registerTranslation("en", "achievement.perfect_impostor.name", "Perfect Impostor")
-    registerTranslation("en", "achievement.perfect_impostor.desc", "Win as impostor killing everyone without receiving a single vote")
+    registerTranslation("en", "achievement.perfect_impostor.desc", "Win as impostor with at least 5 kills without receiving a single vote")
 
     registerTranslation("en", "achievement.task_speedrunner.name", "Speedrunner")
     registerTranslation("en", "achievement.task_speedrunner.desc", "Be the first crewmate to complete all tasks while alive")
@@ -678,6 +699,15 @@ function loadEn():
     registerTranslation("en", "chat.all.waiting", "&cYou can't use /all while the game is waiting or ended.")
     registerTranslation("en", "chat.all.usage", "&cUsage: /all <message>")
     registerTranslation("en", "chat.blocked.running", "&cYou can't chat during gameplay. Use &f/all &cif it's important!")
+    registerTranslation("en", "chat.impPrefix", "&8[&4Impostor&8]")
+    registerTranslation("en", "chat.imp.usage", "&cUsage: /imp <message>")
+    registerTranslation("en", "chat.imp.waiting", "&cThere is no game in progress.")
+    registerTranslation("en", "chat.imp.notImpostor", "&cOnly impostors can use the impostor chat.")
+    registerTranslation("en", "chat.imp.ghost", "&cGhosts can read the impostor chat, but can't speak in it.")
+    registerTranslation("en", "chat.imp.disabled", "&cThe impostor chat is disabled.")
+    registerTranslation("en", "chat.imp.meetingsOnly", "&cThe impostor chat is only available during meetings.")
+    registerTranslation("en", "chat.imp.hint.meetings", "&7Impostor chat: use &c/imp <message> &7during meetings.")
+    registerTranslation("en", "chat.imp.hint.always", "&7Impostor chat: what you type goes to the other impostors. Use &f/all &7to talk to everyone.")
     registerTranslation("en", "chat.deadTag", "&8[&cDead&8]")
     registerTranslation("en", "chat.deadPrefix", "&8[&cDead&8]")
     registerTranslation("en", "chat.allPrefix.dead", "&8[&cAll&8]")

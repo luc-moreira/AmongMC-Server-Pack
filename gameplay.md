@@ -1,153 +1,288 @@
-# Gameplay
+# 🎮 How to Play
 
-## Before Starting
+[← Back to README](README.md) · 🇧🇷 [Português](Portugues_BR/gameplay.md)
+
+## Contents
+
+1. [Welcome to AmongMC](#1-welcome-to-amongmc)
+2. [Recommended settings](#2-recommended-settings)
+3. [Before you start](#3-before-you-start)
+4. [The lobby](#4-the-lobby)
+5. [Game settings](#5-game-settings)
+6. [Meetings and voting](#6-meetings-and-voting)
+7. [Commands](#7-commands)
+8. [Chat](#8-chat)
+9. [Hats, levels, and achievements](#9-hats-levels-and-achievements)
+10. [Joining or leaving during a game](#10-joining-or-leaving-during-a-game)
+11. [Bedrock Edition compatibility](#11-bedrock-edition-compatibility)
+
+---
+
+## 1. Welcome to AmongMC
+
+The goal is simple:
+
+- **Crewmates** must complete all their tasks, or find out who the impostors are before it's too late.
+- **Impostors** must eliminate the crew and stop the tasks from being completed, using sabotages, lies, and a lot of nerve.
+
+During a game, pay attention to how the other players behave, report bodies when you find one, and take part in meetings to discuss and vote. But be careful: accusing the wrong person can cost the crew the whole game.
+
+Some tasks have their own minigames. If you fail one, you can usually just try again.
+
+Have fun!
+
+---
+
+## 2. Recommended settings
+
+AmongMC works best with a few adjustments to your Minecraft settings. Please check the section that matches your game version.
+
+### ☕ Java Edition
+
+- **If you use performance mods such as OptiFine or Sodium, you must keep the Fog option turned ON** (**Settings → Graphics → Details**). With fog turned off, parts of the map can become visible when they shouldn't, which spoils the game.
+- Avoid using the largest GUI scale. A smaller scale is strongly recommended.
+
+### 📱 Bedrock Edition
+
+AmongMC was developed with Java Edition as the priority. You can play on Bedrock, but some features may behave slightly differently because of the platform's limitations (see [Bedrock Edition compatibility](#11-bedrock-edition-compatibility)).
+
+For the best experience, use these settings:
+
+**Video**
+
+| Setting | Recommended value |
+|---------|-------------------|
+| HUD opacity | 30% to 50% |
+| User interface | Classic |
+| Interface scale | 60% to 80% |
+
+**Touch controls**
+
+| Setting | Recommended value |
+|---------|-------------------|
+| Joystick visibility | Always hidden, or only when in use |
+| Sneak | Hold button |
+
+These settings improve compatibility with the minigame's interface and make the game more comfortable to play.
+
+---
+
+## 3. Before you start
 
 To start a game, **at least one player must be a server operator (OP)**.
 
-This can be done through the console with:
+This can be done in the server console with:
 
 ```text
 op <nickname>
 ```
 
----
+### Changing the language
 
-## Lobby
+The game is available in **English** and **Portuguese**. To change it:
 
-When joining the server, all players will appear in the lobby.
-
-In the hotbar, each player has items to customize their character:
-
-- 🎨 Choose color
-
-- 👒 Choose hat
-
-Operator players also receive a **compass**, which opens the game settings menu.
-
-Virtually every aspect of the game can be configured through this menu. The names of the settings are self-explanatory.
-
-> **Important:** only one player should edit the settings at a time. Simultaneous changes may cause unexpected behavior.
+1. Make sure you are an operator (OP).
+2. Right-click the **compass** to open the game settings.
+3. In the **General** row, click the **book** (language option) until the language you want is shown.
 
 ---
 
-## Number of Players
+## 4. The lobby
 
-The game does not have a configured player limit.
+When you join the server, all players appear in the lobby.
 
-However, the recommended number of players is **4 to 10 players**.
+In your hotbar you have items to customize your character:
 
-The practical limits of the system are:
+- 🎨 **Choose color**
+- 👒 **Choose hat**
+- 🏆 **Achievements** (a book)
+
+Operators also receive a **compass**, which opens the game settings menu.
+
+### Number of players
+
+The game doesn't have a configured player limit. The recommended number is **4 to 10 players**, and the practical limits are:
 
 - **Minimum:** 3 players
-
 - **Maximum:** 16 players
 
 With fewer than **3 players**, the impostor automatically wins.
 
-With more than **16 players**, the color system stops working correctly (there are only 16 available colors), which ends up causing several issues during the game.
+With more than **16 players**, the color system stops working correctly (there are only 16 colors), which causes several problems during the game.
 
 ---
 
-## Lobby Books
+## 5. Game settings
 
-Before starting a game, all players are encouraged to read the books available in the lobby.
+Operators can open the settings menu by right-clicking the **compass** or by typing `/config` (alias `/settings`). Almost every aspect of the game can be configured there, and the names of the settings are self-explanatory. The menu is organized in rows:
 
-They contain important information about the game's controls and mechanics.
+| Row | What it controls |
+|-----|------------------|
+| **General** | Number of impostors, tasks per player, player speed, dynamic tasks, task bar, language, and more |
+| **Impostors** | Kill cooldowns, kill range, and how impostors know each other |
+| **Meetings** | Meeting limit, cooldowns, meeting duration, anonymous votes, and showing who was ejected |
+| **Sabotage** | Sabotage cooldowns and the time limits of each sabotage |
+
+Left-click and right-click on a setting to increase or decrease its value. The lobby scoreboard shows the most important settings at a glance.
+
+> **Important:** only one player should edit the settings at a time. Simultaneous changes may cause unexpected behavior.
+
+### Meeting duration
+
+Sets how long a meeting lasts.
+
+- Goes from **30 to 300 seconds**, in steps of **30 seconds**.
+- Going below 30 or above 300 switches it to **Disabled**. When disabled, the meeting only ends once **everyone has voted**, no matter how long it takes.
+- When a time limit is set, the meeting ends as soon as everyone has voted **or** the time runs out.
+- **Players who didn't vote before the time ran out don't count as a skip.** Their vote simply counts for nothing.
+
+During meetings, the scoreboard shows the time left, how many players are alive, and how many have already voted. Impostors see it too.
+
+### Impostors know each other
+
+Defines what impostors know about each other, and whether they have a private chat:
+
+| Option | What it means |
+|--------|---------------|
+| **No** | Impostors don't know who the other impostors are |
+| **Yes, no chat** | Impostors know each other, but have no private chat |
+| **With chat in meetings** | Impostors know each other and can use the private chat during meetings |
+| **With chat always** | Impostors know each other and can use the private chat at all times |
+
+If there is **only one impostor**, this setting (and any other setting that needs more than one impostor) is hidden from the menu and the scoreboard.
 
 ---
 
-## Commands
+## 6. Meetings and voting
 
-### Operators Only
+A meeting starts when a player **reports a body** or **calls an emergency meeting**. During a meeting, everyone gathers, discusses, and votes on who to eject, or skips the vote.
 
-```text
-/start
-```
+- Open the voting menu by right-clicking the **book** in your hotbar, or by typing `/vote` (alias `/votar`).
+- Ghosts can't vote.
+- Depending on the settings, votes may be anonymous, and the ejected player's role may be revealed.
+- Players can talk normally during meetings. See [Chat](#8-chat).
 
-Starts a new game.
+---
 
-```text
-/end
-```
+## 7. Commands
 
-Ends the current game.
+### Operators only
+
+| Command | Aliases | What it does |
+|---------|---------|--------------|
+| `/start` | `/comecar` | Starts a new game |
+| `/end` | `/parar` | Ends the current game |
+| `/config` | `/settings` | Opens the game settings menu |
 
 > **Warning:** be careful not to type `/stop` by mistake... this command shuts down the **entire server**. I made this mistake about 20 times during development, so hopefully you won't make the same mistake.
 
-### Player Commands
+### Player commands
 
-```text
-/all <message>
-```
+| Command | Aliases | What it does |
+|---------|---------|--------------|
+| `/all <message>` | `/allchat`, `/everyone` | Sends a global message to all players during a game |
+| `/imp <message>` | `/impchat`, `/impostors`, `/impostor`, `/impostorchat`, `/ichat`, `/ic` | Sends a message to the impostor chat (**impostors only**) |
+| `/vote` | `/votar` | Opens the voting menu during a meeting |
+| `/hat` | `/chapeu` | Opens the hat selection menu |
+| `/color` | `/cor` | Opens the color selection menu |
+| `/achievements` | `/conquistas` | Opens the achievements menu |
 
-**Aliases:** `/allchat`, `/everyone`
-
-Sends a global message to all players during an active game.
-
-- **During gameplay (running state):** Normal chat is **blocked** for alive players. Use `/all` to communicate with everyone (alive and dead).
-- **During meetings:** Normal chat works for everyone; `/all` also works.
-- **As a ghost (dead player):** You can only chat with other ghosts via normal chat. Use `/all` to speak to alive players too.
-- **In lobby/ending:** Normal chat works; `/all` shows a message that it's not needed.
-
-> **Tip:** The message will show your name with your color and a **[Dead]** tag if you're a ghost.
+> Commands work in both English and Portuguese, regardless of the language chosen for the game.
 
 ---
 
-## Chat Management
+## 8. Chat
 
-The chat system adapts based on the game state and player status:
+The chat adapts to the game state and to the player's status.
 
-| Game State | Alive Players | Dead Players (Ghosts) |
-|------------|---------------|----------------------|
+| Game state | Alive players | Dead players (ghosts) |
+|------------|---------------|-----------------------|
 | **Lobby / Ending** | Normal chat ✅ | Normal chat ✅ |
 | **Meeting** | Normal chat ✅ | Normal chat ✅ (with everyone) |
-| **Running (Gameplay)** | **Blocked** ❌ — Use `/all` | Can only chat with other ghosts via normal chat. Use `/all` to reach everyone. |
+| **Running (gameplay)** | **Blocked** ❌. Use `/all` | Normal chat only reaches other ghosts. Use `/all` to reach everyone |
 
 **Key behaviors:**
-- When alive during gameplay, typing in chat shows a message: *"You cannot chat while alive during the game. Use /all to speak to everyone."*
-- Ghosts see a **[Dead]** tag next to their name in chat
-- `/all` messages are prefixed with **[All]** (alive) or **[All - Dead]** (ghost)
-- All chat messages respect player colors
+
+- While alive and playing, typing in the chat shows a reminder: *"You cannot chat while alive during the game. Use /all to speak to everyone."*
+- Ghosts have a **[Dead]** tag next to their name.
+- `/all` messages are prefixed with **[All]** (alive players) or **[All - Dead]** (ghosts).
+- Names in chat use each player's color.
+- In the lobby and at the end of the game, `/all` isn't needed.
+
+### 🕵️ Impostor chat
+
+When the **Impostors know each other** setting allows it, impostors have a private chat that only other impostors can read.
+
+- Use `/imp <message>` to talk in it. Only impostors can use this command.
+- **With chat in meetings:** the impostor chat can only be used during meetings.
+- **With chat always:** the impostor chat can be used at any time. While the game is running, **whatever an impostor types in the normal chat goes to the impostor chat**. Use `/all` to talk to everyone instead.
+- **Ghosts can read all chats, including the impostors' chat, but can't speak in it.**
+- Messages have an **[Impostor]** tag.
+- The impostor chat is turned off when there is only one impostor.
 
 ---
 
-## Hats & Leveling System
+## 9. Hats, levels, and achievements
 
-Hats are cosmetic items that appear on your character's head. They are **unlocked by leveling up** through the achievement system.
+### Achievements and XP
 
-### How to Unlock Hats
+Complete achievements to earn **XP**. Open the achievements menu with `/achievements` (alias `/conquistas`) or with the book in your hotbar.
 
-1. **Complete achievements** to earn XP
-2. **Level up** when you reach XP thresholds (triangular formula)
-3. **Each level = 1 random hat unlocked** (from the pool of 27 available hats)
+There are a few kinds of achievements:
+
+- **Counter:** repeat an action several times (e.g., complete 100 tasks)
+- **Milestone:** reach a specific goal once (e.g., win 1 game)
+- **Tiered:** several levels with growing rewards (e.g., sabotage 5, 25, and 100 times)
+- **Collection:** complete a set of related goals (e.g., every type of task)
+- **Secret:** hidden until you unlock them
+
+Your **level** is shown on Minecraft's experience bar.
+
+### Hats
+
+Hats are cosmetic items that appear on your character's head. They are **unlocked by leveling up**.
+
+**How to unlock hats:**
+
+1. **Complete achievements** to earn XP.
+2. **Level up** when you reach the XP needed for the next level.
+3. **Every level unlocks 1 random hat**, out of the 27 available.
+
+**The 27 hats:** Panda, Allay, Cat, Goat, Chicken, Parrot, Bee, Axolotl, Bat, Donkey, Creeper, Amethyst Cluster, Ender Pearl, Diamond, Redstone Torch, Carrot, Honeycomb, Cookie, Cake, Pufferfish, Tropical Fish, Red Mushroom, Torchflower, Mangrove Propagule, Cherry Sapling, Nautilus Shell, and Bell.
+
+**Choosing a hat:**
+
+- Use the **Choose hat** item in your hotbar or the `/hat` command (alias `/chapeu`).
+- Unlocked hats are shown in **green**. Locked hats appear as **red barriers** marked "(Locked)".
+- The first slot is the **colored helmet** (your player color), and the second is **no hat**.
 
 ---
 
-## Joining or Leaving During a Game
+## 10. Joining or leaving during a game
 
-AmongMC was programmed to handle players joining or leaving during a game.
+AmongMC was programmed to handle players joining or leaving during a game:
 
-- If a player joins without having participated from the beginning, they will automatically be placed as a spectator.
-- If a player who was already in the game leaves and rejoins, they should return as a ghost, preserving the current game state.
+- If a player joins without having taken part from the beginning, they are automatically placed as a **spectator**.
+- If a player who was already in the game leaves and comes back, they should return as a **ghost**, keeping the current game state.
 
-Although this behavior exists, **it has not been extensively tested** and may contain bugs. Whenever possible, players who need to leave should wait until the game has ended before rejoining.
-
----
-
-## Bedrock Edition Compatibility
-
-AmongMC was developed with **Minecraft Java Edition** as the primary target.
-
-Players using **Bedrock Edition** may encounter some limitations due to differences between the two versions of Minecraft.
-
-Some tasks were deliberately replaced with simpler alternatives on Bedrock Edition because their execution was excessively difficult or inconsistent on that platform.
-
-Even so, any bugs encountered should be reported.
+Although this behavior exists, **it hasn't been extensively tested** and may contain bugs. Whenever possible, players who need to leave should wait until the game is over before rejoining.
 
 ---
 
-## Have Fun!
+## 11. Bedrock Edition compatibility
 
-If you find any bugs, have suggestions, or would like to contribute to the project, feel free to open an Issue on GitHub.
+AmongMC was developed with **Minecraft Java Edition** as the main target.
+
+**Bedrock Edition** players may run into some limitations because of the differences between the two versions of Minecraft.
+
+Some tasks were deliberately replaced with simpler alternatives on Bedrock Edition, because they were too difficult or inconsistent to perform on that platform.
+
+Even so, any bug you find should be reported. See the [recommended Bedrock settings](#-bedrock-edition) for the best experience.
+
+---
+
+## 🎉 Have fun!
+
+If you find any bugs, have suggestions, or would like to contribute to the project, feel free to open an **Issue** on GitHub.
 
 Have fun!

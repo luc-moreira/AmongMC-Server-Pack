@@ -21,14 +21,34 @@ function onGameEnd(winner: text):
             if {game.ghosts::*} contains {_p}:
                 set {_isGhost} to true
 
+            # Only players that actually took part in the match count.
+            # Players who joined mid-match are killed on join and are in neither role list.
+            set {_inMatch} to false
+            if {_isImpostor} is true:
+                set {_inMatch} to true
+            if {_isCrewmate} is true:
+                set {_inMatch} to true
+            if {_inMatch} is not true:
+                continue
+
+            # Did this player's team win?
+            set {_teamWon} to false
+            if {_winner} is "crewmates":
+                if {_isCrewmate} is true:
+                    set {_teamWon} to true
+            else if {_winner} is "impostors":
+                if {_isImpostor} is true:
+                    set {_teamWon} to true
+
             # Participation
             addAchievementProgress({_p}, "games_played_tiered", 1)
 
             # First match completed (awarded when match ends, not on join)
             addAchievementProgress({_p}, "first_game", 1)
 
-            # Win tracking - Crewmate wins
-            if {_winner} = "crewmates":
+            if {_teamWon} is true:
+
+                # Win tracking - Crewmate wins
                 if {_isCrewmate} is true:
                     addAchievementProgress({_p}, "first_win_crew", 1)
                     addAchievementProgress({_p}, "crew_wins_tiered", 1)
@@ -37,37 +57,41 @@ function onGameEnd(winner: text):
                     if {_isGhost} is not true:
                         addAchievementProgress({_p}, "survived_win", 1)
 
-            # Win tracking - Impostor wins
-            else:
-                if {_winner} = "impostors":
-                    if {_isImpostor} is true:
-                        addAchievementProgress({_p}, "first_win_imp", 1)
-                        addAchievementProgress({_p}, "impostor_wins_tiered", 1)
+                # Win tracking - Impostor wins
+                if {_isImpostor} is true:
+                    addAchievementProgress({_p}, "first_win_imp", 1)
+                    addAchievementProgress({_p}, "impostor_wins_tiered", 1)
 
-                        # Impostor specific - survived win
-                        if {_isGhost} is not true:
-                            addAchievementProgress({_p}, "imp_survived_win", 1)
+                    # Impostor specific - survived win
+                    if {_isGhost} is not true:
+                        addAchievementProgress({_p}, "imp_survived_win", 1)
 
-                        # PACIFIST IMPOSTOR: Win as impostor without any crewmate being killed by impostors (ejections allowed)
-                        # Check if total impostor kills this game = 0
-                        if {game.impostorKillsTotal} is not set:
-                            set {game.impostorKillsTotal} to 0
-                        if {game.impostorKillsTotal} = 0:
+                    # PACIFIST IMPOSTOR: win as impostor without any crewmate being killed
+                    # (ejections allowed) in a match that started with 6+ players.
+                    # Kills are counted BEFORE kill() runs, so the winning kill is included.
+                    set {_totalKills} to {game.impostorKillsTotal}
+                    if {_totalKills} is not set:
+                        set {_totalKills} to 0
+                    if {_totalKills} = 0:
+                        if {game.matchSize} >= 6:
                             addAchievementProgress({_p}, "pacifist_impostor", 1)
 
-                        # PERFECT IMPOSTOR: Win as impostor by player killing without receiving a single vote
-                        # Check if impostors won by player killing (not sabotage) AND this impostor received 0 votes
-                        set {_pUUID} to uuid of {_p}
-                        if {game.votesReceived.%{_pUUID}%} is not set:
-                            set {game.votesReceived.%{_pUUID}%} to 0
-                        if {game.winReason} = "player_killing":
-                            # Check votes received - must be 0
-                            if {game.votesReceived.%{_pUUID}%} = 0:
-                                addAchievementProgress({_p}, "perfect_impostor", 1)
+                    # PERFECT IMPOSTOR: win as impostor with at least 5 kills (your own)
+                    # without receiving a single vote in any meeting.
+                    set {_pUUID} to uuid of {_p}
+                    set {_ownKills} to {game.impostorKills::%{_pUUID}%}
+                    if {_ownKills} is not set:
+                        set {_ownKills} to 0
+                    set {_votesReceived} to {game.votesReceived::%{_pUUID}%}
+                    if {_votesReceived} is not set:
+                        set {_votesReceived} to 0
+                    if {_ownKills} >= 5:
+                        if {_votesReceived} = 0:
+                            addAchievementProgress({_p}, "perfect_impostor", 1)
 
-            # Ghost win
-            if {_isGhost} is true:
-                addAchievementProgress({_p}, "ghost_win", 1)
+                # Ghost win: died (killed or ejected) but your team still won
+                if {_isGhost} is true:
+                    addAchievementProgress({_p}, "ghost_win", 1)
 
 # Call this from control.sk endGame(winner):
 # onGameEnd(winner)

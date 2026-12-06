@@ -3,6 +3,36 @@ command /debugtask:
         loop {playerTasks.%uuid of player%::*}:
             send "%loop-value% -> step: %{playerTaskStep.%uuid of player%.%loop-value%}%"
 
+# ============================================================
+# LEVEL SYSTEM DEBUG COMMANDS (OP ONLY)
+# ============================================================
+
+command /xptolevel <number>:
+    permission: op
+    trigger:
+        set {_level} to xpToLevel(arg-1)
+        send "&aXP &e%arg-1% &a-> Level &e%{_level}%"
+        send "&aXP needed for level %{_level}%: &e%levelToXpNeeded({_level})%"
+        send "&aXP needed for level %({_level}+1)%: &e%levelToXpNeeded({_level}+1)%"
+
+command /maxlevel:
+    permission: op
+    trigger:
+        set {_maxLevel} to size of {achievement::availableHats::*}
+        if {_maxLevel} = 0:
+            set {_maxLevel} to 27
+        send "&aMax Level: &e%{_maxLevel}%"
+        send "&aXP needed for max level: &e%levelToXpNeeded({_maxLevel})%"
+
+command /playerlevel <player>:
+    permission: op
+    trigger:
+        set {_level} to getPlayerLevel(arg-1)
+        set {_xp} to getPlayerXP(arg-1)
+        send "&a%name of arg-1%'s Level: &e%{_level}%"
+        send "&a%name of arg-1%'s XP: &e%{_xp}%"
+        send "&aXP needed for next level: &e%levelToXpNeeded({_level}+1) - {_xp}%"
+
 command /matar <player>:
     permission: op
     trigger:

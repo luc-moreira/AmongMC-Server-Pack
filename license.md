@@ -1,4 +1,17 @@
-# License
+# 📄 License
+
+[← Back to README](README.md)
+
+**In short:** you are free to use, share, and modify AmongMC for **non-commercial** purposes, as long as you **give credit** to the author and share your changes under the **same license**.
+
+## Summary
+
+| You can | You must | You can't |
+|---------|----------|-----------|
+| Copy and share the project | Credit the author and link to the original repository | Use it commercially |
+| Modify and build upon it | Say if you made changes | Distribute changes under a different license |
+
+---
 
 ## Third-Party Components
 
@@ -20,9 +33,9 @@ These plugins **are not authored by the developer of this project** and remain s
 
 All code developed in **Skript** specifically for AmongMC (scripts, mechanics, tasks, systems, and other project features) is authored by **Luc-Moreira** and is licensed under the **Creative Commons Attribution-NonCommercial-ShareAlike 4.0 International (CC BY-NC-SA 4.0)**, unless otherwise stated.
 
-##License
+---
 
-AmongMC
+## AmongMC License
 
 Copyright (c) 2026 Luc-Moreira
 
@@ -30,39 +43,34 @@ This project is licensed under the **Creative Commons Attribution-NonCommercial-
 
 You are free to:
 
-- **Share** — copy and redistribute the material in any medium or format.
-
-- **Adapt** — remix, transform, and build upon the material.
+- **Share:** copy and redistribute the material in any medium or format.
+- **Adapt:** remix, transform, and build upon the material.
 
 Under the following conditions:
 
-## Attribution (BY)
+### Attribution (BY)
 
 You must give appropriate credit to the original author, provide a link to this license, and indicate if changes were made.
 
 Appropriate attribution includes, at minimum:
 
-- The project name (**AmongMC**);
+- The project name (**AmongMC**)
+- The author's name (**Luc-Moreira**)
+- A link to the original repository
 
-- The author's name (**Luc-Moreira**);
-
-- A link to the original repository.
-
-## Non-Commercial Use (NC)
+### Non-Commercial Use (NC)
 
 You **may not use this project or any derivative work for commercial purposes**.
 
 This includes, but is not limited to:
 
-- Selling the project;
-
-- Selling modified versions;
-
-- Direct monetization of the code or assets from this project.
+- Selling the project
+- Selling modified versions
+- Direct monetization of the code or assets from this project
 
 Common monetization of Minecraft servers (such as donations or cosmetic sales) **is not permitted** under this license. If you have questions about a specific use, please contact the author.
 
-## ShareAlike (SA)
+### ShareAlike (SA)
 
 If you modify this project and distribute your version, you must do so **under the same license (CC BY-NC-SA 4.0)**.
 
@@ -82,4 +90,4 @@ This project is inspired by **Among Us**, which is owned by **Innersloth LLC**.
 
 The official license text can be found at:
 
-https://creativecommons.org/licenses/by-nc-sa/4.0/
+<https://creativecommons.org/licenses/by-nc-sa/4.0/>

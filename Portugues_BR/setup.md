@@ -1,79 +1,164 @@
-# Setup
+# 🛠️ Guia de instalação
 
-Este guia assume que você já possui experiência hospedando servidores de Minecraft. Ele cobre apenas a configuração específica do AmongMC.
+[← Voltar ao README](README.md) · 🇺🇸 [English](../setup.md)
 
-## 1. Clone o repositório
+Este guia leva você do zero até um servidor AmongMC funcionando. **Você não precisa ter experiência prévia hospedando servidores de Minecraft**, basta seguir os passos em ordem. Leva cerca de 10 a 15 minutos.
 
-Clone este repositório para a pasta de sua preferência.
+## Conteúdo
 
-## 2. Instale o Server Pack
+1. [O que você vai precisar](#1-o-que-você-vai-precisar)
+2. [Baixe o projeto](#2-baixe-o-projeto)
+3. [Instale o Server Pack](#3-instale-o-server-pack)
+4. [Ajuste a memória (opcional)](#4-ajuste-a-memória-opcional)
+5. [Usuários de Linux: um passo extra](#5-usuários-de-linux-um-passo-extra)
+6. [Sincronização de voz com o Discord (opcional)](#6-sincronização-de-voz-com-o-discord-opcional)
+7. [Inicie o servidor](#7-inicie-o-servidor)
+8. [Deixe seus amigos se conectarem](#8-deixe-seus-amigos-se-conectarem)
+9. [Solução de problemas](#9-solução-de-problemas)
 
-Execute o instalador para sua plataforma:
+---
 
-- **Windows:** `install.bat`
-- **Linux / macOS / Git Bash / WSL:** `./install.sh`
+## 1. O que você vai precisar
 
-Isso fará o download do Paper e de todos os plugins definidos no `plugins.json`. Se algum plugin falhar na instalação automática (ex.: proteção do Cloudflare no SpigotMC), você precisará baixá-lo manualmente, colocá-lo na pasta `server/plugins/` (verificando se a versão corresponde ao que está no `plugins.json`) e, opcionalmente, abrir uma issue se acreditar que é um bug.
+- Um computador para hospedar o servidor (Windows, Linux ou macOS). Ele precisa ficar ligado enquanto houver gente jogando.
+- **Java 25** instalado nesse computador. Você pode baixá-lo gratuitamente em [adoptium.net](https://adoptium.net) (escolha a versão **25**).
+- Cerca de **4 GB de RAM livres** para o servidor.
+- Conexão com a internet.
 
-Você pode passar `--accept-eula` para aceitar automaticamente o EULA da Mojang. Ao fazer isso, você está concordando com o EULA. Caso contrário, o `eula.txt` será criado para que você aceite manualmente.
+> 💡 Você também pode jogar no mesmo computador que hospeda o servidor.
 
-## 3. Ajuste a memória do servidor
+## 2. Baixe o projeto
 
-Abra o arquivo `server/start.bat` (não o que está na raiz do projeto, pois é apenas um atalho) ou `server/start.sh` com um editor de texto e altere os parâmetros `-Xms` e `-Xmx` para a quantidade de memória desejada.
+O jeito mais fácil:
 
-O valor padrão é **4 GB**, que se mostrou suficiente durante os testes.
+1. Na página do projeto no GitHub, clique no botão verde **Code**.
+2. Clique em **Download ZIP**.
+3. Extraia o arquivo ZIP em uma pasta de sua preferência (por exemplo, `C:\AmongMC`).
 
-## 4. Configuração para Linux
+Se você já usa Git, pode clonar o repositório.
 
-O repositório agora inclui tanto `start.bat` quanto `start.sh`.
+## 3. Instale o Server Pack
 
-Se estiver utilizando Linux, use `start.sh` em vez de `start.bat`. Além disso, edite `server/spigot.yml` e altere o parâmetro `restart-script` de `start.bat` para `start.sh` para que o servidor possa reiniciar corretamente.
+Abra a pasta que você extraiu e execute o instalador do seu sistema:
 
-## 5. Configure uma forma de conexão
+- **Windows:** dê dois cliques em `install.bat`
+- **Linux / macOS / Git Bash / WSL:** execute `./install.sh` em um terminal
 
-Para jogar pela internet, será necessário utilizar alguma forma de conexão entre os jogadores.
+Isso baixa o Paper (o software do servidor) e todos os plugins listados no `plugins.json`. Aguarde até terminar. Pode levar alguns minutos.
 
-O servidor pode ser hospedado utilizando **Port Forwarding**, porém **isso não é recomendado**.
+> 💡 Se o Windows mostrar o aviso "O Windows protegeu o computador", clique em **Mais informações** → **Executar assim mesmo**.
 
-> **Nunca abra uma DMZ no seu roteador para hospedar o servidor.** Isso expõe sua máquina diretamente à internet e representa um risco significativo de segurança.
+**Sobre o EULA do Minecraft.** Servidores de Minecraft exigem que você aceite o [EULA da Mojang](https://aka.ms/MinecraftEULA). Você tem duas opções:
 
-As alternativas recomendadas são:
+- Execute o instalador com `--accept-eula` (por exemplo, `install.bat --accept-eula` em um terminal). Ao fazer isso, você concorda com o EULA.
+- Ou execute o instalador normalmente. Ele criará um arquivo chamado `eula.txt`. Abra-o e troque `eula=false` por `eula=true`.
 
-- **Radmin VPN** para grupos em que todos os jogadores utilizam a versão Java no computador.
-- **ZeroTier** quando houver jogadores na Bedrock Edition.
+**Se algum plugin falhar na instalação.** Às vezes um plugin não pode ser baixado automaticamente (por exemplo, por causa da proteção do Cloudflare no SpigotMC). Nesse caso:
 
-## 6. (Opcional) Sincronização de voz com o Discord
+1. Baixe o plugin manualmente na página oficial dele.
+2. Coloque-o na pasta `server/plugins/`, verificando se a versão corresponde à que está no `plugins.json`.
+3. Se acreditar que é um bug, abra uma Issue.
 
-AmongMC possui suporte opcional para sincronizar automaticamente o mute dos jogadores em um canal de voz do Discord durante as partidas.
+## 4. Ajuste a memória (opcional)
 
-Para utilizá-lo:
+**A maioria das pessoas pode pular este passo.** O servidor está configurado para usar **4 GB** de RAM, o que se mostrou suficiente durante os testes.
 
-- Crie um bot no Discord Developer Portal (ou utilize um já existente).
-- Convide o bot para o servidor onde ocorrerão as partidas.
-- Edite o arquivo:
+Se precisar mudar:
 
-```
-server/plugins/Skript/scripts/changeme.sk
-```
+1. Abra o arquivo `server/start.bat` (Windows) ou `server/start.sh` (Linux / macOS) com um editor de texto, como o Bloco de Notas.
+2. Encontre os valores `-Xms` e `-Xmx` e altere para a quantidade desejada (por exemplo, `-Xms6G -Xmx6G` para 6 GB).
 
-**Acesso rápido:** Você também pode abrir este arquivo diretamente usando o atalho **`DiscordSetup.lnk`** localizado na **pasta raiz do projeto**.
+> ⚠️ Use o arquivo **dentro da pasta `server`**. O `start.bat` da pasta raiz do projeto é apenas um atalho.
 
-e preencha, **entre aspas**:
+## 5. Usuários de Linux: um passo extra
 
-- Token do bot
-- ID do servidor (Guild ID)
-- ID do canal de voz utilizado para as partidas
+O projeto inclui tanto o `start.bat` (Windows) quanto o `start.sh` (Linux / macOS). No Linux, use o `start.sh`.
 
-Caso você nunca tenha criado um bot para Discord, uma pesquisa rápida na internet mostra o processo completo em poucos minutos.
+Além disso, abra o arquivo `server/spigot.yml` e altere a configuração `restart-script` de `start.bat` para `start.sh`, para que o servidor consiga reiniciar corretamente.
+
+## 6. Sincronização de voz com o Discord (opcional)
+
+O AmongMC pode silenciar e liberar o microfone dos jogadores automaticamente em um canal de voz do Discord durante as partidas. **Pule este passo se você não precisar disso.**
+
+Para configurar:
+
+1. Crie um bot no [Discord Developer Portal](https://discord.com/developers/applications) (ou use um já existente). Se você nunca fez isso, uma pesquisa rápida na internet mostra o processo completo, que leva poucos minutos.
+2. Convide o bot para o servidor do Discord onde ocorrerão as partidas.
+3. Abra o arquivo abaixo com um editor de texto. Como atalho, você pode abri-lo pelo **`DiscordSetup.lnk`**, localizado na pasta raiz do projeto.
+
+   ```text
+   server/plugins/Skript/scripts/changeme.sk
+   ```
+
+4. Preencha as informações a seguir, **entre aspas**:
+   - Token do bot
+   - ID do servidor (Guild ID)
+   - ID do canal de voz utilizado para as partidas
 
 ## 7. Inicie o servidor
 
-Execute `start.bat` (Windows) ou `./start.sh` (Linux / macOS / Git Bash / WSL) a partir da raiz do projeto.
+Execute `start.bat` (Windows) ou `./start.sh` (Linux / macOS / Git Bash / WSL) a partir da pasta raiz do projeto.
 
-Na primeira inicialização, o Paper fará o download automático das bibliotecas necessárias.
+Uma janela de console será aberta. **Mantenha-a aberta**, pois ela é o próprio servidor. Na primeira inicialização, o Paper baixa as bibliotecas necessárias, então pode demorar um pouco mais. Quando aparecer uma mensagem com **`Done`**, o servidor está pronto.
 
-## 8. Pronto!
+Agora:
 
-O servidor já estará configurado e pronto para uso.
+1. Abra o Minecraft, vá em **Multijogador** → **Adicionar servidor** e use o endereço `localhost` (se você estiver no mesmo computador do servidor).
+2. Torne-se **operador** (OP) digitando isto no console do servidor e pressionando Enter:
 
-Para aprender as mecânicas do jogo e conhecer todas as features implementadas, consulte o arquivo **`gameplay.md`**.
+   ```text
+   op <seu nickname>
+   ```
+
+3. Agora você já pode iniciar partidas. Veja o **[gameplay.md](gameplay.md)**.
+
+Para **desligar o servidor com segurança**, digite `stop` no console do servidor.
+
+## 8. Deixe seus amigos se conectarem
+
+Para jogar pela internet, seus amigos precisam de um jeito de alcançar o seu computador. Aqui estão as opções, da mais fácil para a mais difícil.
+
+### Mesma casa ou mesmo Wi-Fi
+
+Todos na mesma rede podem se conectar usando o endereço IP local do computador que hospeda o servidor (por exemplo, `192.168.0.10`). Não precisa de nenhuma configuração extra.
+
+### Pela internet (recomendado: uma VPN)
+
+Um programa de rede privada virtual (VPN) faz todo mundo parecer estar na mesma rede, sem expor o seu computador à internet.
+
+- **[Radmin VPN](https://www.radmin-vpn.com)**: ideal para grupos em que **todos jogam na Java Edition pelo computador**.
+- **[ZeroTier](https://www.zerotier.com)**: use quando **houver jogadores na Bedrock Edition**.
+
+A ideia geral é a mesma nos dois:
+
+1. Todos instalam o programa.
+2. Quem hospeda cria uma rede, e todos os outros entram nela.
+3. Quem hospeda compartilha o endereço IP que o programa de VPN mostra para o computador dele.
+4. Os jogadores usam esse IP como endereço do servidor no Minecraft.
+
+### Port forwarding (não recomendado)
+
+Você também pode hospedar usando **port forwarding** no roteador, porém **isso não é recomendado**.
+
+> ⛔ **Nunca abra uma DMZ no seu roteador para hospedar o servidor.** Isso expõe seu computador diretamente à internet e representa um risco sério de segurança.
+
+### Como os jogadores entram
+
+- **Java Edition:** **Multijogador** → **Adicionar servidor** → digite o endereço do servidor.
+- **Bedrock Edition:** **Servidores** → **Adicionar servidor** → digite o endereço do servidor e a porta (`19132` por padrão).
+
+## 9. Solução de problemas
+
+| Problema | O que tentar |
+|----------|--------------|
+| A janela do servidor fecha na hora | Provavelmente o Java 25 não está instalado ou você tem uma versão mais antiga. Instale o Java 25 em [adoptium.net](https://adoptium.net). Para ver o erro, abra um terminal na pasta do projeto e execute o arquivo de início por lá. |
+| "Failed to bind to port" | Já existe outro servidor rodando neste computador. Feche-o e tente de novo. |
+| Amigos não conseguem se conectar | Verifique se todos estão na mesma rede da VPN e usando o IP correto. Se o firewall perguntar se deve permitir o Java, permita. |
+| Um plugin falhou ao baixar | Baixe-o manualmente (veja o [passo 3](#3-instale-o-server-pack)). |
+| O jogo não inicia | Ao menos um jogador precisa ser operador. Veja o [gameplay.md](gameplay.md). |
+
+---
+
+## 🎉 Pronto!
+
+Seu servidor está pronto. Para aprender as mecânicas do jogo e conhecer tudo o que foi implementado, leia o **[gameplay.md](gameplay.md)**.

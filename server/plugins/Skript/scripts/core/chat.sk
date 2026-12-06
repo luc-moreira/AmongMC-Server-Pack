@@ -11,6 +11,58 @@ function formatPlayerName(p: player, showDeadTag: boolean = true) :: text:
 
     return {_name}
 
+# Impostor chat mode actually in effect for the current match:
+# 0 = none | 1 = impostors know each other, no chat | 2 = chat in meetings | 3 = chat always
+# A single impostor has nobody to talk to, so the chat is off.
+function impostorChatMode() :: number:
+    if size of {game.impostors::*} < 2:
+        return 0
+    if {config.impostorsKnowMode} is not set:
+        return 0
+    return {config.impostorsKnowMode}
+
+# Sends a line to every impostor and every ghost (ghosts can read all chats, never write in this one)
+function sendImpostorChat(p: player, message: text):
+    set {_name} to formatPlayerName({_p}, false)
+    set {_line} to "&8%getTr("chat.impPrefix")% %{_name}%&f: %{_message}%"
+    loop all players:
+        if {game.impostors::*} contains loop-player:
+            send {_line} to loop-player
+        else if {game.ghosts::*} contains loop-player:
+            send {_line} to loop-player
+
+command /imp [<text>]:
+    aliases: impchat, impostors, impostor, impostorchat, ichat, ic
+    trigger:
+        if {game.state} is "waiting" or "ending":
+            send getTr("chat.imp.waiting") to player
+            stop
+
+        if {game.impostors::*} does not contain player:
+            send getTr("chat.imp.notImpostor") to player
+            stop
+
+        if {game.ghosts::*} contains player:
+            send getTr("chat.imp.ghost") to player
+            stop
+
+        set {_mode} to impostorChatMode()
+
+        if {_mode} < 2:
+            send getTr("chat.imp.disabled") to player
+            stop
+
+        if {_mode} = 2:
+            if {game.state} is not "meeting":
+                send getTr("chat.imp.meetingsOnly") to player
+                stop
+
+        if arg-1 is not set:
+            send getTr("chat.imp.usage") to player
+            stop
+
+        sendImpostorChat(player, arg-1)
+
 command /all <text>:
     aliases: allchat, everyone
     trigger:
@@ -60,5 +112,11 @@ on chat:
         stop
 
     if {game.state} is "running":
+        # Impostors talk in the impostor chat by default when it is always enabled
+        if {game.impostors::*} contains player:
+            if impostorChatMode() = 3:
+                sendImpostorChat(player, {_message})
+                stop
+
         send getTr("chat.blocked.running") to player
         stop

@@ -1,6 +1,6 @@
 function trim_plants(p: player, step: number):
 
-    set {_inv} to chest inventory with 6 rows named "&6%getTr("taskname.trim_plants")%"
+    set {_inv} to chest inventory with 6 rows named getTr("taskname.trim_plants")
     set {trimPlants.step.%uuid of {_p}%} to {_step}
 
     loop 31, 40, 49:
@@ -26,7 +26,7 @@ on inventory click:
     if holder of event-inventory is set:
         stop
         
-    if name of event-inventory is "&6%getTr("taskname.trim_plants")%":
+    if name of event-inventory is getTr("taskname.trim_plants"):
 
         cancel event
 
@@ -66,7 +66,7 @@ on inventory click:
             stop
 
 on inventory close:
-    if name of event-inventory is "&6%getTr("taskname.trim_plants")%":
+    if name of event-inventory is getTr("taskname.trim_plants"):
         wait 1 tick
-        if name of player's current inventory is not "&6%getTr("taskname.trim_plants")%":
+        if name of player's current inventory is not getTr("taskname.trim_plants"):
             delete {trimPlants.step.%uuid of player%}
