@@ -21,11 +21,13 @@ on rightclick:
                     stop
 
 
+# this is the lever that locks the fridge
 on right click:
     if locationKey(location of clicked block) is locationKey(location(90, -59, 236, world("amongmc"))):
         uncancel event
 
 
+# this is so dead players can get in and out of the fridge
 on step on pressure plate:
     if {game.ghosts::*} does not contain player:
         stop
@@ -34,3 +36,74 @@ on step on pressure plate:
         teleport player to location(88, -59, 232, world "amongmc")
     else if locationKey(location of event-block) is "amongmc;88;-59;234":
         teleport player to location(88, -59, 238, world "amongmc")
+
+
+# TELEPORT PADS
+
+
+# Two linked pads. Any alive player who gets within 0.7 blocks of one of them
+# is teleported to the other, which starts a single cooldown shared by every
+# player and by both pads.
+#
+# Cooldown: 192 ticks (9.6s). Every 64 ticks one more redstone block is placed
+# above each pad's indicator column (they power the indicator lamps):
+#   64 ticks  -> y -59
+#   128 ticks -> y -58
+#   192 ticks -> y -57
+# When someone teleports, all of those blocks turn back into air.
+#
+# Pad A (teleport point): 100.5 -58.5 252.5   | indicator column: 100 -59 255
+# Pad B (teleport point): 122.5 -58.5 195.5   | indicator column: 122 -59 192
+
+
+on load:
+    # The cooldown flag is a global variable (saved to disk): never keep a stale one after a restart/reload
+    delete {tp.cooldown}
+    loop 3 times:
+        set block at location(100, -60 + loop-number, 255, world("amongmc")) to redstone block
+        set block at location(122, -60 + loop-number, 192, world("amongmc")) to redstone block
+
+# Removes every indicator redstone block (y -59, -58 and -57 of both columns)
+function tpClearIndicators():
+    loop 3 times:
+        set block at location(100, -60 + loop-number, 255, world("amongmc")) to air
+        set block at location(122, -60 + loop-number, 192, world("amongmc")) to air
+
+# Resets the indicators and runs the (shared) cooldown
+function tpStartCooldown():
+    set {tp.cooldown} to true
+    tpClearIndicators()
+
+    loop 3 times:
+        wait 50 ticks
+        set block at location(100, -60 + loop-number, 255, world("amongmc")) to redstone block
+        set block at location(122, -60 + loop-number, 192, world("amongmc")) to redstone block
+
+    delete {tp.cooldown}
+
+
+every 5 ticks:
+    # Cheapest check first: while on cooldown nothing else runs
+    if {tp.cooldown} is true:
+        stop
+
+    set {_a} to location(100.5, -59, 252.5, world("amongmc"))
+    set {_b} to location(122.5, -59, 195.5, world("amongmc"))
+    loop all players:
+        if world of loop-player is not world of {_a}:
+            continue
+        if {game.ghosts::*} contains loop-player:
+            continue
+
+        if distance between location of loop-player and {_a} <= 0.7:
+            set {_dest} to location(122.5, -59, 195.5, world("amongmc"), yaw of loop-player, pitch of loop-player)
+        else if distance between location of loop-player and {_b} <= 0.7:
+            set {_dest} to location(100.5, -59, 252.5, world("amongmc"), yaw of loop-player, pitch of loop-player)
+        else:
+            continue
+
+        # Flag is set before teleporting; only one player can use the pads per cooldown
+        set {tp.cooldown} to true
+        teleport loop-player to {_dest}
+        tpStartCooldown()
+        stop
