@@ -30,7 +30,6 @@ O objetivo não é recriar o jogo original, mas oferecer uma experiência semelh
 - 🕵️ Chat privado dos impostores (opcional)
 - 👻 Sistema de fantasmas com mecânicas próprias
 - ❤️ Sistema de sinais vitais para jogadores vivos
-- 🛡️ Proteções de jogo justo: os itens na mão ficam ocultos para os outros jogadores, e tapas e agachadas nos dutos não entregam nada
 
 **Progressão e personalização**
 

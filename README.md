@@ -30,7 +30,6 @@ The goal is not to recreate the original game, but to offer a similar experience
 - 🕵️ Private impostor chat (optional)
 - 👻 Ghost system with its own mechanics
 - ❤️ Vitals system for alive players
-- 🛡️ Fair-play protections: held items are hidden from other players, and hits and vent sneaking give nothing away
 
 **Progression & customization**
 
