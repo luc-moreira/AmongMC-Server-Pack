@@ -10,6 +10,7 @@
 |---------|----------|-----------|
 | Copy and share the project | Credit the author and link to the original repository | Use it commercially |
 | Modify and build upon it | Say if you made changes | Distribute changes under a different license |
+> **Exception for content creators:** monetizing videos, livestreams, and similar content that features AmongMC (for example, on YouTube or Twitch) **is allowed**, even though it is a commercial activity. The attribution requirement **still applies:** give credit to the author and link to the original repository.
 
 ---
 
@@ -19,14 +20,13 @@ This project uses several free and publicly available plugins developed by third
 
 - Skript
 - SkBee
+- Skript-reflect
 - Disky
-- TAB
-- SkinRestorer
 - Geyser
 - Floodgate
+- Floodgate-skript
 - ViaVersion
 - ProtocolLib
-- NPC Plugin
 - Images
 
 These plugins **are not authored by the developer of this project** and remain subject to their respective licenses and terms of use.

@@ -40,7 +40,7 @@ O AmongMC funciona melhor com alguns ajustes nas configurações do seu Minecraf
 ### ☕ Java Edition
 
 - **Se você usa mods de desempenho, como OptiFine ou Sodium, é obrigatório manter a opção Fog (Neblina/Nevoeiro) ATIVADA** (**Configurações → Gráficos → Detalhes**). Com a neblina desativada, partes do mapa podem ficar visíveis quando não deveriam, o que atrapalha a partida.
-- Evite usar a maior escala de GUI. Recomenda-se fortemente uma escala menor.
+- Evite usar a maior escala de GUI. Recomenda-se fortemente uma escala intermediária.
 
 ### 📱 Bedrock Edition
 
@@ -114,7 +114,7 @@ Com mais de **16 jogadores**, o sistema de cores deixa de funcionar corretamente
 
 ## 5. Configurações da partida
 
-Os operadores abrem o menu de configurações clicando com o botão direito na **bússola** ou digitando `/config` (apelido `/settings`). Praticamente todos os aspectos do jogo podem ser configurados ali, e os nomes das configurações são autoexplicativos. O menu é organizado em linhas:
+Os operadores abrem o menu de configurações clicando com o botão direito na **bússola** ou digitando `/config`. Praticamente todos os aspectos do jogo podem ser configurados ali, e os nomes das configurações são autoexplicativos. O menu é organizado em linhas:
 
 | Linha | O que controla |
 |-------|----------------|
@@ -157,7 +157,7 @@ Se houver **apenas um impostor**, essa configuração (e qualquer outra que depe
 
 Uma reunião começa quando um jogador **reporta um corpo** ou **convoca uma reunião de emergência**. Durante a reunião, todos se reúnem, discutem e votam em quem expulsar, ou pulam a votação.
 
-- Abra o menu de votação clicando com o botão direito no **livro** da sua hotbar, ou digitando `/vote` (apelido `/votar`).
+- Abra o menu de votação clicando com o botão direito no **livro** da sua hotbar, ou digitando `/votar`.
 - Fantasmas não podem votar.
 - Dependendo das configurações, os votos podem ser anônimos e o papel do jogador expulso pode ser revelado.
 - Os jogadores podem conversar normalmente durante as reuniões. Veja [Chat](#8-chat).
@@ -168,24 +168,24 @@ Uma reunião começa quando um jogador **reporta um corpo** ou **convoca uma reu
 
 ### Apenas operadores
 
-| Comando | Apelidos | O que faz |
+| Comando | O que faz |
 |---------|----------|-----------|
-| `/start` | `/comecar` | Inicia uma nova partida |
-| `/end` | `/parar` | Encerra a partida atual |
-| `/config` | `/settings` | Abre o menu de configurações da partida |
+| `/comecar` | Inicia uma nova partida |
+| `/parar` | Encerra a partida atual |
+| `/config` | Abre o menu de configurações da partida |
 
 > **Atenção:** cuidado para não digitar `/stop` por engano... esse comando encerra o **servidor inteiro**. Cometi esse erro umas 20 vezes durante o desenvolvimento, espero que você não caia nessa também.
 
 ### Comandos de jogadores
 
-| Comando | Apelidos | O que faz |
-|---------|----------|-----------|
-| `/all <mensagem>` | `/allchat`, `/everyone` | Envia uma mensagem global para todos os jogadores durante uma partida |
-| `/imp <mensagem>` | `/impchat`, `/impostors`, `/impostor`, `/impostorchat`, `/ichat`, `/ic` | Envia uma mensagem no chat dos impostores (**apenas impostores**) |
-| `/vote` | `/votar` | Abre o menu de votação durante uma reunião |
-| `/hat` | `/chapeu` | Abre o menu de seleção de chapéus |
-| `/color` | `/cor` | Abre o menu de seleção de cores |
-| `/achievements` | `/conquistas` | Abre o menu de conquistas |
+| Comando | O que faz |
+|---------|-----------|
+| `/all <mensagem>` | Envia uma mensagem global para todos os jogadores durante uma partida |
+| `/imp <mensagem>` | Envia uma mensagem no chat dos impostores (**apenas impostores**) |
+| `/votar` | Abre o menu de votação durante uma reunião |
+| `/chapeu` | Abre o menu de seleção de chapéus |
+| `/cor` | Abre o menu de seleção de cores |
+| `/conquistas` | Abre o menu de conquistas |
 
 > Os comandos funcionam em inglês e em português, independentemente do idioma escolhido para o jogo.
 
@@ -197,9 +197,9 @@ O chat se adapta ao estado do jogo e ao status do jogador.
 
 | Estado do jogo | Jogadores vivos | Jogadores mortos (fantasmas) |
 |----------------|-----------------|------------------------------|
-| **Lobby / Finalização** | Chat normal ✅ | Chat normal ✅ |
-| **Reunião** | Chat normal ✅ | Chat normal ✅ (com todos) |
-| **Em jogo (gameplay)** | **Bloqueado** ❌. Use `/all` | O chat normal só alcança outros fantasmas. Use `/all` para alcançar todos |
+| **Lobby** | Chat normal ✅ | - |
+| **Reunião** | Chat normal ✅ | Chat normal ✅ (com `/all`) e chat fantasma (padrão) |
+| **Em jogo (gameplay)** | **Bloqueado** ❌. Use `/all` | Chat normal ✅ (com `/all`) e chat fantasma (padrão) |
 
 **Comportamentos principais:**
 
@@ -226,13 +226,13 @@ Quando a configuração **Impostores se conhecem** permite, os impostores têm u
 
 ### Conquistas e XP
 
-Complete conquistas para ganhar **XP**. Abra o menu de conquistas com `/achievements` (apelido `/conquistas`) ou com o livro da sua hotbar.
+Complete conquistas para ganhar **XP**. Abra o menu de conquistas com `/conquistas` ou com o livro da sua hotbar.
 
 Existem alguns tipos de conquistas:
 
 - **Contador:** repita uma ação várias vezes (ex.: complete 100 tasks)
 - **Marco:** alcance um objetivo específico uma vez (ex.: vença 1 partida)
-- **Por níveis:** vários níveis com recompensas crescentes (ex.: saboteie 5, 25 e 100 vezes)
+- **Por níveis:** vários níveis com recompensas crescentes (ex.: sabote 5, 25 e 100 vezes)
 - **Coleção:** complete um conjunto de objetivos relacionados (ex.: todos os tipos de tasks)
 - **Secretas:** ficam escondidas até você desbloqueá-las
 
@@ -247,8 +247,6 @@ Chapéus são itens cosméticos que aparecem na cabeça do seu personagem. Eles 
 1. **Complete conquistas** para ganhar XP.
 2. **Suba de nível** ao atingir o XP necessário para o próximo nível.
 3. **Cada nível desbloqueia 1 chapéu aleatório**, entre os 27 disponíveis.
-
-**Os 27 chapéus:** Panda, Allay, Gato, Cabra, Galinha, Papagaio, Abelha, Axolotl, Morcego, Burro, Creeper, Agrupamento de Ametista, Pérola do End, Diamante, Tocha de Redstone, Cenoura, Favo de Mel, Biscoito, Bolo, Baiacu, Peixe Tropical, Cogumelo Vermelho, Torchflower, Propágulo de Mangue, Muda de Cerejeira, Concha de Nautilus e Sino.
 
 **Escolhendo um chapéu:**
 

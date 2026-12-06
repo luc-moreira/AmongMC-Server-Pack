@@ -40,7 +40,7 @@ AmongMC works best with a few adjustments to your Minecraft settings. Please che
 ### ☕ Java Edition
 
 - **If you use performance mods such as OptiFine or Sodium, you must keep the Fog option turned ON** (**Settings → Graphics → Details**). With fog turned off, parts of the map can become visible when they shouldn't, which spoils the game.
-- Avoid using the largest GUI scale. A smaller scale is strongly recommended.
+- Avoid using the largest GUI scale. An intermediate scale is strongly recommended.
 
 ### 📱 Bedrock Edition
 
@@ -114,7 +114,7 @@ With more than **16 players**, the color system stops working correctly (there a
 
 ## 5. Game settings
 
-Operators can open the settings menu by right-clicking the **compass** or by typing `/config` (alias `/settings`). Almost every aspect of the game can be configured there, and the names of the settings are self-explanatory. The menu is organized in rows:
+Operators can open the settings menu by right-clicking the **compass** or by typing `/config` (or `/settings`). Almost every aspect of the game can be configured there, and the names of the settings are self-explanatory. The menu is organized in rows:
 
 | Row | What it controls |
 |-----|------------------|
@@ -157,7 +157,7 @@ If there is **only one impostor**, this setting (and any other setting that need
 
 A meeting starts when a player **reports a body** or **calls an emergency meeting**. During a meeting, everyone gathers, discusses, and votes on who to eject, or skips the vote.
 
-- Open the voting menu by right-clicking the **book** in your hotbar, or by typing `/vote` (alias `/votar`).
+- Open the voting menu by right-clicking the **book** in your hotbar, or by typing `/vote`.
 - Ghosts can't vote.
 - Depending on the settings, votes may be anonymous, and the ejected player's role may be revealed.
 - Players can talk normally during meetings. See [Chat](#8-chat).
@@ -168,24 +168,24 @@ A meeting starts when a player **reports a body** or **calls an emergency meetin
 
 ### Operators only
 
-| Command | Aliases | What it does |
-|---------|---------|--------------|
-| `/start` | `/comecar` | Starts a new game |
-| `/end` | `/parar` | Ends the current game |
-| `/config` | `/settings` | Opens the game settings menu |
+| Command | What it does |
+|---------|--------------|
+| `/start` | Starts a new game |
+| `/end` | Ends the current game |
+| `/config` | Opens the game settings menu |
 
-> **Warning:** be careful not to type `/stop` by mistake... this command shuts down the **entire server**. I made this mistake about 20 times during development, so hopefully you won't make the same mistake.
+> **Warning:** be careful not to type `/stop` by mistake... this command shuts down the **entire server**. I made this mistake about 20ish times during development, so hopefully you won't make the same mistake.
 
 ### Player commands
 
-| Command | Aliases | What it does |
-|---------|---------|--------------|
-| `/all <message>` | `/allchat`, `/everyone` | Sends a global message to all players during a game |
-| `/imp <message>` | `/impchat`, `/impostors`, `/impostor`, `/impostorchat`, `/ichat`, `/ic` | Sends a message to the impostor chat (**impostors only**) |
-| `/vote` | `/votar` | Opens the voting menu during a meeting |
-| `/hat` | `/chapeu` | Opens the hat selection menu |
-| `/color` | `/cor` | Opens the color selection menu |
-| `/achievements` | `/conquistas` | Opens the achievements menu |
+| Command | What it does |
+|---------|--------------|
+| `/all <message>` | Sends a global message to all players during a game |
+| `/imp <message>` | Sends a message to the impostor chat (**impostors only**) |
+| `/vote` | Opens the voting menu during a meeting |
+| `/hat` | Opens the hat selection menu |
+| `/color` | Opens the color selection menu |
+| `/achievements` | Opens the achievements menu |
 
 > Commands work in both English and Portuguese, regardless of the language chosen for the game.
 
@@ -197,9 +197,9 @@ The chat adapts to the game state and to the player's status.
 
 | Game state | Alive players | Dead players (ghosts) |
 |------------|---------------|-----------------------|
-| **Lobby / Ending** | Normal chat ✅ | Normal chat ✅ |
-| **Meeting** | Normal chat ✅ | Normal chat ✅ (with everyone) |
-| **Running (gameplay)** | **Blocked** ❌. Use `/all` | Normal chat only reaches other ghosts. Use `/all` to reach everyone |
+| **Lobby** | Normal chat ✅ | - |
+| **Meeting** | Normal chat ✅ | Normal chat ✅ (with `/all`) and ghost chat (default) |
+| **Running (gameplay)** | **Blocked** ❌. Use `/all` | Normal chat ✅ (with `/all`) and ghost chat (default) |
 
 **Key behaviors:**
 
@@ -226,7 +226,7 @@ When the **Impostors know each other** setting allows it, impostors have a priva
 
 ### Achievements and XP
 
-Complete achievements to earn **XP**. Open the achievements menu with `/achievements` (alias `/conquistas`) or with the book in your hotbar.
+Complete achievements to earn **XP**. Open the achievements menu with `/achievements` or with the book in your hotbar.
 
 There are a few kinds of achievements:
 
@@ -247,8 +247,6 @@ Hats are cosmetic items that appear on your character's head. They are **unlocke
 1. **Complete achievements** to earn XP.
 2. **Level up** when you reach the XP needed for the next level.
 3. **Every level unlocks 1 random hat**, out of the 27 available.
-
-**The 27 hats:** Panda, Allay, Cat, Goat, Chicken, Parrot, Bee, Axolotl, Bat, Donkey, Creeper, Amethyst Cluster, Ender Pearl, Diamond, Redstone Torch, Carrot, Honeycomb, Cookie, Cake, Pufferfish, Tropical Fish, Red Mushroom, Torchflower, Mangrove Propagule, Cherry Sapling, Nautilus Shell, and Bell.
 
 **Choosing a hat:**
 

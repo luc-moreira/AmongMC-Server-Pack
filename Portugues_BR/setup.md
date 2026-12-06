@@ -144,7 +144,8 @@ Você também pode hospedar usando **port forwarding** no roteador, porém **iss
 
 ### Como os jogadores entram
 
-- **Java Edition:** **Multijogador** → **Adicionar servidor** → digite o endereço do servidor.
+- **Java Edition:** **Multijogador** → **Adicionar servidor** → digite o endereço do servidor seguido por `:` e a porta (`25565` por padrão)
+> Exemplo: `192.168.0.10:25565`
 - **Bedrock Edition:** **Servidores** → **Adicionar servidor** → digite o endereço do servidor e a porta (`19132` por padrão).
 
 ## 9. Solução de problemas
@@ -155,7 +156,7 @@ Você também pode hospedar usando **port forwarding** no roteador, porém **iss
 | "Failed to bind to port" | Já existe outro servidor rodando neste computador. Feche-o e tente de novo. |
 | Amigos não conseguem se conectar | Verifique se todos estão na mesma rede da VPN e usando o IP correto. Se o firewall perguntar se deve permitir o Java, permita. |
 | Um plugin falhou ao baixar | Baixe-o manualmente (veja o [passo 3](#3-instale-o-server-pack)). |
-| O jogo não inicia | Ao menos um jogador precisa ser operador. Veja o [gameplay.md](gameplay.md). |
+| O jogo não inicia | O jogador iniciando o jogo precisa ser um operador. Veja o [gameplay.md](gameplay.md). |
 
 ---
 
