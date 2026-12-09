@@ -101,14 +101,9 @@ Operators also receive a **compass**, which opens the game settings menu.
 
 ### Number of players
 
-The game doesn't have a configured player limit. The recommended number is **4 to 10 players**, and the practical limits are:
+A game needs between **4 and 15 players**. `/start` refuses to start with fewer or more. The recommended number is **5 to 10 players**.
 
-- **Minimum:** 3 players
-- **Maximum:** 16 players
-
-With fewer than **3 players**, the impostor automatically wins.
-
-With more than **16 players**, the color system stops working correctly (there are only 16 colors), which causes several problems during the game.
+**Testing alone?** Operators can type `/debugmode` to turn on debug mode: the player limits are ignored and the game never ends by itself. Type it again to turn it off.
 
 ---
 
@@ -172,7 +167,7 @@ A meeting starts when a player **reports a body** or **calls an emergency meetin
 |---------|--------------|
 | `/start` | Starts a new game |
 | `/end` | Ends the current game |
-| `/config` | Opens the game settings menu |
+| `/settings` | Opens the game settings menu |
 
 > **Warning:** be careful not to type `/stop` by mistake... this command shuts down the **entire server**. I made this mistake about 20ish times during development, so hopefully you won't make the same mistake.
 
@@ -258,12 +253,14 @@ Hats are cosmetic items that appear on your character's head. They are **unlocke
 
 ## 10. Joining or leaving during a game
 
-AmongMC was programmed to handle players joining or leaving during a game:
+AmongMC handles players joining or leaving during a game:
 
-- If a player joins without having taken part from the beginning, they are automatically placed as a **spectator**.
-- If a player who was already in the game leaves and comes back, they should return as a **ghost**, keeping the current game state.
-
-Although this behavior exists, **it hasn't been extensively tested** and may contain bugs. Whenever possible, players who need to leave should wait until the game is over before rejoining.
+- If a player joins without having taken part from the beginning, they join as a **spectator**. They can only watch and don't affect the game in any way.
+- If a player who was part of the game leaves and comes back **during the same game** (and it isn't ending yet), everything is kept as it was: same role, same tasks, same alive or dead status. If a meeting is happening, they are sent to the meeting room. Otherwise they continue where they were.
+- Data from a previous game is never restored: if someone left during another game, they join the new one as a spectator.
+- **The game never waits for someone who left.** Only the players who are online count for the win conditions. For example, if the last impostor leaves, the crewmates win.
+- **Coming back a second time kills you.** Leaving and rejoining once is allowed, but if a player reconnects a second time in the same game and is still alive, they are eliminated. This stops players from abusing disconnections.
+- **Leaving during a vote:** the votes that player had received are cancelled and the players who voted for them are told to vote again. If less than 10 seconds were left, the timer goes back to 10 seconds. If the player leaves during the ejection itself, they are still ejected normally.
 
 ---
 

@@ -14,7 +14,7 @@ function registerTask(id: text, coords: text, ordered: boolean = true):
     set {_nums::*} to {_clean} split at ","
 
     if mod((size of {_nums::*}), 3) is not 0:
-        broadcast "&c[ERRO] registerTask(%{_id}%): número de coordenadas não é múltiplo de 3!"
+        adminLog("&c[ERROR] registerTask(%{_id}%): number of coordinates is not a multiple of 3!")
         stop
 
     set {_steps} to (size of {_nums::*}) / 3
@@ -34,7 +34,7 @@ function registerTask(id: text, coords: text, ordered: boolean = true):
         set {taskAt::%locationKey({_loc})%} to "%{_id}%;%{_step}%"
 
         if {_loc} is not set:
-            broadcast "&c[ERRO] registerTask(%{_id}%): coordenada inválida na etapa %{_step}%!"
+            adminLog("&c[ERROR] registerTask(%{_id}%): invalid coordinate in step %{_step}%!")
 
         add 1 to {_step}
         add 3 to {_i}
@@ -101,49 +101,49 @@ function advanceTaskStep(p: player, id: text, step: number = -1):
     if {task.%{_id}%.ordered} is false:
 
         if {_step} > 0:
-            set {playerTaskDone.%uuid of {_p}%.%{_id}%::%{_step}%} to true
+            set {playerTaskDone::%uuid of {_p}%::%{_id}%::%{_step}%} to true
 
-        add 1 to {playerTaskProgress.%uuid of {_p}%.%{_id}%}
+        add 1 to {playerTaskProgress::%uuid of {_p}%::%{_id}%}
 
-        set {playerTaskDone.%uuid of {_p}%.%{_id}%::%{_step}%} to true
+        set {playerTaskDone::%uuid of {_p}%::%{_id}%::%{_step}%} to true
 
         play sound "minecraft:entity.experience_orb.pickup" with volume 1 and pitch 1.2 to {_p}
 
-        if {playerTaskProgress.%uuid of {_p}%.%{_id}%} >= {task.%{_id}%.steps}:
+        if {playerTaskProgress::%uuid of {_p}%::%{_id}%} >= {task.%{_id}%.steps}:
             completeTask({_p}, {_id})
         else:
-            send getTr("tasks.progress", getTr("taskname.%{_id}%"), "%{playerTaskProgress.%uuid of {_p}%.%{_id}%}%", "%{task.%{_id}%.steps}%") to {_p}
+            send getTr("tasks.progress", getTr("taskname.%{_id}%"), "%{playerTaskProgress::%uuid of {_p}%::%{_id}%}%", "%{task.%{_id}%.steps}%") to {_p}
             updateScoreboard({_p})
         updateCompass({_p})
         stop
 
     play sound "minecraft:entity.experience_orb.pickup" with volume 1 and pitch 1.2 to {_p}
 
-    if {playerTaskStep.%uuid of {_p}%.%{_id}%} is not set:
-        broadcast "&c[ERRO] Task step não inicializado. Cheque os logs!"
+    if {playerTaskStep::%uuid of {_p}%::%{_id}%} is not set:
+        adminLog("&c[ERROR] Task step not initialized (%{_id}%). Check the logs!")
         log "[ERRO] Task step não inicializado para %{_id}% (player: %name of {_p}%, uuid: %uuid of {_p}%, gameState: %{game.state}%, totalTasks: %{game.totalTasks}%, completedTasks: %{game.completedTasks}%)" to file "reactor"
-        set {playerTaskStep.%uuid of {_p}%.%{_id}%} to 1
+        set {playerTaskStep::%uuid of {_p}%::%{_id}%} to 1
 
-    set {_current} to {playerTaskStep.%uuid of {_p}%.%{_id}%}
+    set {_current} to {playerTaskStep::%uuid of {_p}%::%{_id}%}
     set {_total} to {task.%{_id}%.steps}
 
     if {_current} >= {_total}:
         completeTask({_p}, {_id})
     else:
-        send getTr("tasks.progress", getTr("taskname.%{_id}%"), "%{playerTaskStep.%uuid of {_p}%.%{_id}%}%", "%{_total}%") to {_p}
-        add 1 to {playerTaskStep.%uuid of {_p}%.%{_id}%}
+        send getTr("tasks.progress", getTr("taskname.%{_id}%"), "%{playerTaskStep::%uuid of {_p}%::%{_id}%}%", "%{_total}%") to {_p}
+        add 1 to {playerTaskStep::%uuid of {_p}%::%{_id}%}
         updateScoreboard({_p})
     updateCompass({_p})
 
 function completeTask(p: player, id: text):
-    if {playerTasksDone.%uuid of {_p}%::*} contains {_id}:
+    if {playerTasksDone::%uuid of {_p}%::*} contains {_id}:
         stop
 
-    remove {_id} from {playerTasks.%uuid of {_p}%::*}
-    delete {playerTaskStep.%uuid of {_p}%.%{_id}%}
-    delete {playerTaskProgress.%uuid of {_p}%.%{_id}%}
-    delete {playerTaskDone.%uuid of {_p}%.%{_id}%::*}
-    add {_id} to {playerTasksDone.%uuid of {_p}%::*}
+    remove {_id} from {playerTasks::%uuid of {_p}%::*}
+    delete {playerTaskStep::%uuid of {_p}%::%{_id}%}
+    delete {playerTaskProgress::%uuid of {_p}%::%{_id}%}
+    delete {playerTaskDone::%uuid of {_p}%::%{_id}%::*}
+    add {_id} to {playerTasksDone::%uuid of {_p}%::*}
 
     if {game.state} is "running":
         addAchievementProgress({_p}, "first_task", 1)
@@ -162,7 +162,7 @@ function completeTask(p: player, id: text):
 
         if {game.impostors::*} does not contain {_p}:
             if {game.ghosts::*} does not contain {_p}:
-                if size of {playerTasks.%uuid of {_p}%::*} = 0:
+                if size of {playerTasks::%uuid of {_p}%::*} = 0:
                     if {game.firstTaskCompletion} is not set:
                         set {game.firstTaskCompletion} to uuid of {_p}
                         addAchievementProgress({_p}, "task_speedrunner", 1)
@@ -176,30 +176,29 @@ function completeTask(p: player, id: text):
 
 function updateTasks():
 
-    set {_oldTotal} to {game.totalTasks}
     set {game.completedTasks} to 0
     set {game.totalTasks} to 0
 
     loop all players:
 
-        add size of {playerTasks.%uuid of loop-player%::*} to {game.totalTasks}
-        add size of {playerTasksDone.%uuid of loop-player%::*} to {game.totalTasks}
-        add size of {playerTasksDone.%uuid of loop-player%::*} to {game.completedTasks}
+        add size of {playerTasks::%uuid of loop-player%::*} to {game.totalTasks}
+        add size of {playerTasksDone::%uuid of loop-player%::*} to {game.totalTasks}
+        add size of {playerTasksDone::%uuid of loop-player%::*} to {game.completedTasks}
     checkEndGame()
 
 
 function assignTasks(p: player):
 
     if {game.impostors::*} contains {_p}:
-        delete {playerTasks.%uuid of {_p}%::*}
-        delete {playerTasksDone.%uuid of {_p}%::*}
+        delete {playerTasks::%uuid of {_p}%::*}
+        delete {playerTasksDone::%uuid of {_p}%::*}
         stop
 
     set {_pool::*} to {tasks::*}
     set {_limit} to {config.tasksPerPlayer}
 
-    delete {playerTasks.%uuid of {_p}%::*}
-    delete {playerTasksDone.%uuid of {_p}%::*}
+    delete {playerTasks::%uuid of {_p}%::*}
+    delete {playerTasksDone::%uuid of {_p}%::*}
 
     loop {_limit} times:
 
@@ -207,14 +206,14 @@ function assignTasks(p: player):
         if {_random} is not set:
             stop
 
-        add {_random} to {playerTasks.%uuid of {_p}%::*}
+        add {_random} to {playerTasks::%uuid of {_p}%::*}
 
         if {task.%{_random}%.ordered} is true:
-            set {playerTaskStep.%uuid of {_p}%.%{_random}%} to 1
+            set {playerTaskStep::%uuid of {_p}%::%{_random}%} to 1
 
         else:
-            delete {playerTaskDone.%uuid of {_p}%.%{_random}%::*}
-            delete {playerTaskProgress.%uuid of {_p}%.%{_random}%}
+            delete {playerTaskDone::%uuid of {_p}%::%{_random}%::*}
+            delete {playerTaskProgress::%uuid of {_p}%::%{_random}%}
 
         remove {_random} from {_pool::*}
 
@@ -223,18 +222,18 @@ function getClosestTaskLocation(p: player) :: location:
 
     set {_dist} to 999999
 
-    loop {playerTasks.%uuid of {_p}%::*}:
+    loop {playerTasks::%uuid of {_p}%::*}:
 
         set {_id} to loop-value
 
 
         if {task.%{_id}%.ordered} is true:
 
-            set {_step} to {playerTaskStep.%uuid of {_p}%.%{_id}%}
+            set {_step} to {playerTaskStep::%uuid of {_p}%::%{_id}%}
 
             if {_step} is not set:
                 set {_step} to 1
-                set {playerTaskStep.%uuid of {_p}%.%{_id}%} to 1
+                set {playerTaskStep::%uuid of {_p}%::%{_id}%} to 1
 
             set {_loc} to {task.%{_id}%.step.%{_step}%.location}
 
@@ -250,7 +249,7 @@ function getClosestTaskLocation(p: player) :: location:
 
             loop {task.%{_id}%.steps} times:
 
-                if {playerTaskDone.%uuid of {_p}%.%{_id}%::%loop-number%} is set:
+                if {playerTaskDone::%uuid of {_p}%::%{_id}%::%loop-number%} is set:
                     continue
 
                 set {_loc} to {task.%{_id}%.step.%loop-number%.location}
@@ -319,13 +318,13 @@ function drawTaskParticles(p: player, loc: location):
 
 function showTaskParticles(p: player):
 
-    loop {playerTasks.%uuid of {_p}%::*}:
+    loop {playerTasks::%uuid of {_p}%::*}:
 
         set {_id} to loop-value
 
         if {task.%{_id}%.ordered} is true:
 
-            set {_step} to {playerTaskStep.%uuid of {_p}%.%{_id}%}
+            set {_step} to {playerTaskStep::%uuid of {_p}%::%{_id}%}
 
             if {_step} is set:
                 drawTaskParticles({_p}, {task.%{_id}%.step.%{_step}%.location})
@@ -334,7 +333,7 @@ function showTaskParticles(p: player):
 
             loop {task.%{_id}%.steps} times:
 
-                if {playerTaskDone.%uuid of {_p}%.%{_id}%::%loop-number%} is not set:
+                if {playerTaskDone::%uuid of {_p}%::%{_id}%::%loop-number%} is not set:
                     drawTaskParticles({_p}, {task.%{_id}%.step.%loop-number%.location})
 
 every 2 seconds:
@@ -360,22 +359,22 @@ on click:
     set {_id} to {_parts::1}
     set {_step} to {_parts::2} parsed as integer
 
-    if {playerTasks.%uuid of player%::*} does not contain {_id}:
+    if {playerTasks::%uuid of player%::*} does not contain {_id}:
         stop
 
     # Prevent race condition: 500ms cooldown after opening a task
-    if {task.lastOpened.%uuid of player%} is set:
-        if difference between now and {task.lastOpened.%uuid of player%} < 500 milliseconds:
+    if {task.lastOpened::%uuid of player%} is set:
+        if difference between now and {task.lastOpened::%uuid of player%} < 500 milliseconds:
             stop
-    set {task.lastOpened.%uuid of player%} to now
+    set {task.lastOpened::%uuid of player%} to now
 
     if {task.%{_id}%.ordered} is true:
 
-        if {playerTaskStep.%uuid of player%.%{_id}%} is not {_step}:
+        if {playerTaskStep::%uuid of player%::%{_id}%} is not {_step}:
             stop
 
     else:
 
-        if {playerTaskDone.%uuid of player%.%{_id}%::%{_step}%} is set:
+        if {playerTaskDone::%uuid of player%::%{_id}%::%{_step}%} is set:
             stop
     runTaskStep(player, {_id}, {_step})

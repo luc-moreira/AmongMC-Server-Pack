@@ -70,6 +70,8 @@ This includes, but is not limited to:
 
 Common monetization of Minecraft servers (such as donations or cosmetic sales) **is not permitted** under this license. If you have questions about a specific use, please contact the author.
 
+> **Exception for content creators:** monetizing videos, livestreams, and similar content that features AmongMC (for example, on YouTube or Twitch) **is allowed**, even though it is a commercial activity. The attribution requirement still applies: give credit to the author and link to the original repository.
+
 ### ShareAlike (SA)
 
 If you modify this project and distribute your version, you must do so **under the same license (CC BY-NC-SA 4.0)**.

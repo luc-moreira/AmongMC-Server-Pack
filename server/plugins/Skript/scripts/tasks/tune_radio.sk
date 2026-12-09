@@ -194,11 +194,15 @@ on inventory click:
 
                     set {radio.running.%uuid of player%} to false
 
+                    set {_gameSession} to {game.session}
+
                     wait 10 ticks
 
                     close player's inventory
 
-                    advanceTaskStep(player, "tune_radio", {radio.step.%uuid of player%})
+                    # The game may have been reset during the wait
+                    if {_gameSession} is {game.session}:
+                        advanceTaskStep(player, "tune_radio", {radio.step.%uuid of player%})
 
                     delete {radio.running.%uuid of player%}
                     delete {radio.step.%uuid of player%}

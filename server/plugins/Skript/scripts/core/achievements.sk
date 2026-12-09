@@ -132,8 +132,6 @@ function addAchievementProgress(p: player, id: text, amount: number = 1):
         # Add normally (tiered tracks by tier, collection by sub-achievements)
         add {_amount} to {achievement::raw::%uuid of {_p}%::%{_id}%}
 
-    add {_id} to {achievement::dirty::%uuid of {_p}%::*}
-
     # Check for immediate completion (milestone/tiered tier)
     checkAchievementCompletion({_p}, {_id})
 
@@ -233,8 +231,6 @@ function awardAchievementXP(p: player, id: text, tier: number = 0):
 
     if {_xpGain} > 0:
         # XP is computed on recalculation, not stored incrementally
-        # Just mark for recalculation
-        add {_id} to {achievement::dirty::%uuid of {_p}%::*}
         recalculatePlayerAchievements({_p})
 
 function announceAchievement(p: player, id: text, tier: number = 0):
@@ -430,19 +426,9 @@ function unlockRandomHat(p: player):
     # Store for end-of-match announcement instead of immediate message
     add {_randomHat} to {achievement::pendingHatAnnouncements::%{_uuid}%::*}
 
-# FLUSH (Periodic save)
-
-every 10 seconds:
-    loop all players:
-        flushAchievementData(loop-player)
-
-on quit:
-    flushAchievementData(player)
-
-function flushAchievementData(p: player):
-    # In this system, raw data is already saved per-addProgress
-    # This just clears dirty list
-    clear {achievement::dirty::%uuid of {_p}%::*}
+# The old "dirty" lists were written but never read (and never cleared): drop what piled up
+on load:
+    delete {achievement::dirty::*}
 
 # ACHIEVEMENT GUI (Hotbar Slot 8, Lobby Only)
 
@@ -459,7 +445,8 @@ on right click:
         stop
     if player's tool is air:
         stop
-    if name of player's tool is getTr("achievement.gui.name"):
+    set {_itemTag} to string tag "AmongMCItem" of custom nbt of player's tool
+    if {_itemTag} is "achievements_book":
         cancel event
         execute player command "achievements"
         stop
@@ -471,6 +458,7 @@ on inventory click:
 
 function giveAchievementItem(p: player):
     set {_item} to book named getTr("achievement.gui.name")
+    set string tag "AmongMCItem" of custom nbt of {_item} to "achievements_book"
     set slot 8 of {_p}'s inventory to {_item}
 
 function openAchievementGUI(p: player):

@@ -1,8 +1,10 @@
 function kickPlayer(p: player):
 
-    
+    # If the game is reset (/end) while the ejection is playing, abort
+    set {_session} to {game.session}
+
     # TELEPORTA TODOS OS JOGADORES
-    
+    clear inventory of {_p}
 
     loop all players:
 
@@ -21,23 +23,42 @@ function kickPlayer(p: player):
     else:
         wait 3 seconds
 
+    if {_session} is not {game.session}:
+        stop
+
     set all blocks within location(134, -57, 218, world("amongmc")) and location(134, -59, 220, world("amongmc")) to air
 
     wait 5 ticks
-    
-    set velocity of {_p} to vector(8, 0, 0)
+
+    if {_session} is not {game.session}:
+        stop
+
+    if {_p} is online:
+        set velocity of {_p} to vector(8, 0, 0)
 
     wait 10 ticks
 
     set all blocks within location(134, -57, 218, world("amongmc")) and location(134, -59, 220, world("amongmc")) to iron_block
 
-    kill({_p})
+    if {_p} is online:
+        kill({_p})
+    else:
+        # Left during the ejection: they are ejected (and dead) all the same
+        if {game.ghosts::*} does not contain {_p}:
+            add {_p} to {game.ghosts::*}
+        updateVitals()
+        checkEndGame()
     teleportMeeting()
 
     wait 10 ticks
+    if {_session} is not {game.session}:
+        stop
     if {game.state} is "meeting":
         set {game.state} to "running"
         updateCall()
+    
+    loop all players:
+        updateInventory(loop-player)
 
 function typewriterSubtitle(text: text, color: text, delay: timespan = 2 ticks):
 

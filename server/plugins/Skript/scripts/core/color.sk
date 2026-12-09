@@ -263,11 +263,20 @@ function chatColor(p: player) :: text:
 
 on right click:
 
-    if player's tool is nether star named getTr("color.chooseColor"):
-        cancel event
-        execute player command "cor"
+    if player's tool is nether star:
+        set {_itemTag} to string tag "AmongMCItem" of custom nbt of player's tool
+        if {_itemTag} is "lobby_color":
+            cancel event
+            execute player command "cor"
 
 on join:
+    # Colors only change in the lobby, so during a match everybody just keeps the saved color: match
+    # members are already unique, and spectators are invisible ghosts (a duplicate does not matter)
+    if {game.state} is not "waiting":
+        if {color.%uuid of player%} is set:
+            updateArmor(player)
+            stop
+
     set {_ok} to false
 
     if {color.%uuid of player%} is set:

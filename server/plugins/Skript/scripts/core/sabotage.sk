@@ -12,9 +12,8 @@ function startLabFire():
 
     set {water} to location(106, -59, 207, world("amongmc"))
 
-    loop all players:
-        updateCompass(loop-player)
-        updateScoreboard(loop-player)
+    updateSabotageUI()
+    refreshSabotageItems()
 
 
 function startLightsSabotage():
@@ -33,11 +32,17 @@ function startLightsSabotage():
         updateScoreboard(loop-player)
 
         if loop-player is not in {game.impostors::*}:
-            apply potion effect of blindness 1 to loop-player for 999999 seconds
-            hide particles for loop-player's blindness potion effect
-            hide icon for loop-player's blindness potion effect
-            make blindness potion effect of loop-player permanent
+            applyLightsBlindness(loop-player)
 
+    refreshSabotageItems()
+
+
+# Permanent, invisible blindness (until the lights are fixed). Also used for players who come back mid-sabotage.
+function applyLightsBlindness(p: player):
+    apply potion effect of blindness 1 to {_p} for 999999 seconds
+    hide particles for {_p}'s blindness potion effect
+    hide icon for {_p}'s blindness potion effect
+    make blindness potion effect of {_p} permanent
 
 function startReactorSabotage():
 
@@ -50,14 +55,19 @@ function startReactorSabotage():
     set {reactor.right} to location(125, -60, 203, world("amongmc"))
     set {reactor.center} to location(122, -58, 239, world("amongmc"))
 
-    loop all players:
-        updateCompass(loop-player)
-        updateScoreboard(loop-player)
+    updateSabotageUI()
+    refreshSabotageItems()
 
 
 function startDoorSabotage():
 
+    # Token: lets this sabotage know, after its wait, whether it was cancelled (meeting / reset)
+    # or replaced by a newer door sabotage
+    add 1 to {sabotage.doors.token}
+    set {_token} to {sabotage.doors.token}
+
     set {sabotage.doors.active} to true
+    refreshSabotageItems()
 
     play sound "minecraft:block.iron_door.close" with volume 0.8 and pitch 0.9 to all players
 
@@ -67,7 +77,9 @@ function startDoorSabotage():
     set {_waittime} to "%{config.doorDuration}% seconds" parsed as timespan
     wait {_waittime}
 
-    if {game.state} is "meeting":
+    if {sabotage.doors.token} is not {_token}:
+        stop
+    if {game.state} is not "running":
         stop
 
     play sound "minecraft:block.iron_door.close" with volume 0.8 and pitch 0.9 to all players
@@ -135,9 +147,7 @@ function finishReactorSabotage():
 
     startSabotageCooldown({config.sabotageCooldown})
 
-    loop all players:
-        updateCompass(loop-player)
-        updateScoreboard(loop-player)
+    updateSabotageUI()
 
     loop {sabotage.reactor.leftPlayers::*}:
         if {game.state} is "running":
@@ -158,13 +168,18 @@ function finishReactorSabotage():
     broadcast getTr("sabotage.reactorStabilized")
 
 
+# Compass + scoreboard of everybody (they depend on which sabotage is active)
+function updateSabotageUI():
+    loop all players:
+        updateCompass(loop-player)
+        updateScoreboard(loop-player)
+
 function startSabotageCooldown(seconds: number):
 
     set {sabotage.cooldownRemaining} to {_seconds}
 
-    loop all players:
-        updateCompass(loop-player)
-        updateScoreboard(loop-player)
+    updateSabotageUI()
+    refreshSabotageItems()
 
 
 function setLights(state: boolean):
@@ -233,62 +248,54 @@ function animateDoor(blocks: objects, close: boolean):
         set block above {_c} to air
 
 
+# ONE tick for everything sabotage-related: cooldown, reactor / lab fire countdowns and particles.
+# (The sabotage items are NOT touched here anymore: see updateSabotageItems().)
 every 1 second:
 
     if {game.state} is not "running":
         stop
 
-    if {sabotage.reactor.remaining} is not set:
-        stop
-
-    remove 1 from {sabotage.reactor.remaining}
-    loop all players:
-        updateScoreboard(loop-player)
-
-    if {sabotage.reactor.remaining} <= 0:
-        delete {sabotage.reactor.remaining}
-
-        broadcast getTr("sabotage.reactorCollapsed")
-        set {game.winReason} to "sabotage"
-        endGame("impostors")
-
-every 1 second:
-
-    if {game.state} is not "running":
-        stop
-
-    if {sabotage.lab_fire.remaining} is not set:
-        stop
-
-    remove 1 from {sabotage.lab_fire.remaining}
-    loop all players:
-        updateScoreboard(loop-player)
-
-    if {sabotage.lab_fire.remaining} <= 0:
-        delete {sabotage.lab_fire.remaining}
-
-        broadcast getTr("sabotage.labBurnedDown")
-        set {game.winReason} to "sabotage"
-        endGame("impostors")
-
-every 1 second:
-
-    set {_min} to 1
+    # --- Cooldown: impostors see it on their scoreboard; the items only change when it ends ---
     if {sabotage.cooldownRemaining} > 0:
-        set {_min} to {sabotage.cooldownRemaining}
         remove 1 from {sabotage.cooldownRemaining}
 
+        if {sabotage.cooldownRemaining} <= 0:
+            set {sabotage.cooldownRemaining} to 0
+            refreshSabotageItems()
 
-    loop {game.impostors::*}:
-        if {vent.active.%uuid of loop-value%} is true:
-            continue
-        if {game.state} is "running":
-            set slot 0 of loop-value's inventory to {_min} of campfire named getTr("sabotage.labFireItem")
-            set slot 1 of loop-value's inventory to {_min} of iron door named getTr("sabotage.lockDoorsItem")
-            set slot 2 of loop-value's inventory to {_min} of redstone lamp named getTr("sabotage.lightsItem")
-            set slot 3 of loop-value's inventory to {_min} of experience bottle named getTr("sabotage.reactorItem")
+        loop {game.impostors::*}:
+            if loop-value is online:
+                updateScoreboard(loop-value)
 
+    # --- Reactor countdown ---
+    if {sabotage.reactor.remaining} is set:
+        remove 1 from {sabotage.reactor.remaining}
+        loop all players:
+            updateScoreboard(loop-player)
 
+        if {sabotage.reactor.remaining} <= 0:
+            delete {sabotage.reactor.remaining}
+
+            broadcast getTr("sabotage.reactorCollapsed")
+            set {game.winReason} to "sabotage"
+            endGame("impostors")
+            stop
+
+    # --- Lab fire countdown ---
+    if {sabotage.lab_fire.remaining} is set:
+        remove 1 from {sabotage.lab_fire.remaining}
+        loop all players:
+            updateScoreboard(loop-player)
+
+        if {sabotage.lab_fire.remaining} <= 0:
+            delete {sabotage.lab_fire.remaining}
+
+            broadcast getTr("sabotage.labBurnedDown")
+            set {game.winReason} to "sabotage"
+            endGame("impostors")
+            stop
+
+    # --- Particles / sounds of the active sabotage ---
     if {sabotage.lab_fire.active} is true:
         loop all players:
             drawTaskParticles(loop-player, {water})
@@ -357,153 +364,112 @@ on step on pressure plate:
         updateCompass(loop-player)
 
 
-on load:
+# True when a new sabotage can NOT be started right now (tells the player when it is the cooldown)
+function sabotageBlocked(p: player) :: boolean:
+    if {sabotage.cooldownRemaining} > 0:
+        send getTr("sabotage.inCooldown") to {_p}
+        return true
+    if {sabotage.lab_fire.active} is true:
+        return true
+    if {sabotage.doors.active} is true:
+        return true
+    if {sabotage.lights.active} is true:
+        return true
+    if {sabotage.reactor.active} is true:
+        return true
+    return false
 
-    delete {doorMarkers::*}
-    delete {ventMarkers::*}
-    delete {doors::*}
-    delete {doorCount}
+# True while the impostors can start a sabotage: match running, cooldown over and no sabotage in progress
+function sabotageReady() :: boolean:
+    if {game.state} is not "running":
+        return false
+    if {sabotage.cooldownRemaining} > 0:
+        return false
+    if {sabotage.lab_fire.active} is true:
+        return false
+    if {sabotage.doors.active} is true:
+        return false
+    if {sabotage.lights.active} is true:
+        return false
+    if {sabotage.reactor.active} is true:
+        return false
+    return true
 
+# Puts the 4 sabotage items in an impostor's hotbar while the sabotage is "loaded" (sabotageReady())
+# and removes them otherwise. Items are only touched when that state changes (cooldown over,
+# sabotage started/finished, inventory rebuilt, left a vent...), never every second.
+# They are identified by an NBT tag ("AmongMCItem"), never by their translated name.
+function updateSabotageItems(p: player):
+    if {game.state} is not "running":
+        stop
+    if {game.impostors::*} does not contain {_p}:
+        stop
+    if {vent.active::%uuid of {_p}%} is true:
+        stop
 
-    loop 55 times:
-        set {_x} to 75 + loop-number
+    if sabotageReady() is true:
+        set {_labFireItem} to campfire named getTr("sabotage.labFireItem")
+        set string tag "AmongMCItem" of custom nbt of {_labFireItem} to "sabotage_lab_fire"
+        set {_doorsItem} to iron door named getTr("sabotage.lockDoorsItem")
+        set string tag "AmongMCItem" of custom nbt of {_doorsItem} to "sabotage_doors"
+        set {_lightsItem} to redstone lamp named getTr("sabotage.lightsItem")
+        set string tag "AmongMCItem" of custom nbt of {_lightsItem} to "sabotage_lights"
+        set {_reactorItem} to experience bottle named getTr("sabotage.reactorItem")
+        set string tag "AmongMCItem" of custom nbt of {_reactorItem} to "sabotage_reactor"
+        set slot 0 of {_p}'s inventory to {_labFireItem}
+        set slot 1 of {_p}'s inventory to {_doorsItem}
+        set slot 2 of {_p}'s inventory to {_lightsItem}
+        set slot 3 of {_p}'s inventory to {_reactorItem}
+    else:
+        set slot 0 of {_p}'s inventory to air
+        set slot 1 of {_p}'s inventory to air
+        set slot 2 of {_p}'s inventory to air
+        set slot 3 of {_p}'s inventory to air
 
-        loop 70 times:
-            set {_z} to 190 + loop-number-2
-
-
-            set {_loc} to location({_x} + 0.5, -60, {_z} + 0.5, world("amongmc"))
-
-            if block at {_loc} is iron trapdoor:
-                add {_loc} to {ventMarkers::*}
-
-            if block at {_loc} is not netherite block:
-                continue
-
-            add {_loc} to {doorMarkers::*}
-
-            set {_left} to location({_x} - 1 + 0.5, -60, {_z} + 0.5, world("amongmc"))
-
-            if block at {_left} is not netherite block:
-
-                set {_mid} to location({_x} + 1 + 0.5, -60, {_z} + 0.5, world("amongmc"))
-                set {_right} to location({_x} + 2 + 0.5, -60, {_z} + 0.5, world("amongmc"))
-
-                if block at {_mid} is netherite block:
-                    if block at {_right} is netherite block:
-
-                        add 1 to {doorCount}
-
-                        set {doors::%{doorCount}%::1} to {_loc}
-                        set {doors::%{doorCount}%::2} to {_mid}
-                        set {doors::%{doorCount}%::3} to {_right}
-
-                        continue
-
-
-            set {_back} to location({_x} + 0.5, -60, {_z} - 1 + 0.5, world("amongmc"))
-
-            if block at {_back} is not netherite block:
-
-                set {_mid} to location({_x} + 0.5, -60, {_z} + 1 + 0.5, world("amongmc"))
-                set {_front} to location({_x} + 0.5, -60, {_z} + 2 + 0.5, world("amongmc"))
-
-                if block at {_mid} is netherite block:
-                    if block at {_front} is netherite block:
-
-                        add 1 to {doorCount}
-
-                        set {doors::%{doorCount}%::1} to {_loc}
-                        set {doors::%{doorCount}%::2} to {_mid}
-                        set {doors::%{doorCount}%::3} to {_front}
-
-
-    loop 55 times:
-        set {_x} to 75 + loop-number
-
-        loop 70 times:
-            set {_z} to 190 + loop-number-2
-
-            set {_loc} to location({_x} + 0.5, -61, {_z} + 0.5, world("amongmc"))
-
-            if block at {_loc} is iron trapdoor:
-                add {_loc} to {ventMarkers::*}
-
+# Same, for every impostor that is online
+function refreshSabotageItems():
+    loop {game.impostors::*}:
+        if loop-value is online:
+            updateSabotageItems(loop-value)
 
 on right click:
 
     if {game.impostors::*} contains player:
-        if name of player's tool is getTr("sabotage.labFireItem"):
-            cancel event
-            if {sabotage.cooldownRemaining} > 0:
-                send getTr("sabotage.inCooldown") to player
-                stop
-            if {sabotage.lab_fire.active} is true:
-                stop
-            if {sabotage.doors.active} is true:
-                stop
-            if {sabotage.lights.active} is true:
-                stop
-            if {sabotage.reactor.active} is true:
-                stop
+        if player's tool is air:
+            stop
+        set {_itemTag} to string tag "AmongMCItem" of custom nbt of player's tool
 
+        if {_itemTag} is "sabotage_lab_fire":
+            cancel event
+            if sabotageBlocked(player) is true:
+                stop
             startLabFire()
             send getTr("sabotage.startedFire") to player
             stop
 
-        if name of player's tool is getTr("sabotage.doorsItem"):
+        if {_itemTag} is "sabotage_doors":
             cancel event
-            if {sabotage.cooldownRemaining} > 0:
-                send getTr("sabotage.inCooldown") to player
+            if sabotageBlocked(player) is true:
                 stop
-            if {sabotage.lab_fire.active} is true:
-                stop
-            if {sabotage.doors.active} is true:
-                stop
-            if {sabotage.lights.active} is true:
-                stop
-            if {sabotage.reactor.active} is true:
-                stop
-
             startDoorSabotage()
             send getTr("sabotage.lockedDoors") to player
             stop
 
-        if name of player's tool is getTr("sabotage.lightsItem"):
+        if {_itemTag} is "sabotage_lights":
             cancel event
-            if {sabotage.cooldownRemaining} > 0:
-                send getTr("sabotage.inCooldown") to player
+            if sabotageBlocked(player) is true:
                 stop
-            if {sabotage.reactor.active} is true:
-                stop
-            if {sabotage.lab_fire.active} is true:
-                stop
-            if {sabotage.doors.active} is true:
-                stop
-            if {sabotage.lights.active} is true:
-                stop
-
             startLightsSabotage()
             send getTr("sabotage.sabotagedLights") to player
             stop
 
-        if name of player's tool is getTr("sabotage.reactorItem"):
+        if {_itemTag} is "sabotage_reactor":
             cancel event
-            if {sabotage.cooldownRemaining} > 0:
-                send getTr("sabotage.inCooldown") to player
+            if sabotageBlocked(player) is true:
                 stop
-            if {sabotage.lab_fire.active} is true:
-                stop
-            if {sabotage.lights.active} is true:
-                stop
-            if {sabotage.doors.active} is true:
-                stop
-            if {sabotage.reactor.active} is true:
-                stop
-
             startReactorSabotage()
             send getTr("sabotage.startedReactor") to player
-
+            stop
 
     if clicked block is lever:
         if floor(x-coordinate of location of clicked block) = 129:

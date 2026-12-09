@@ -28,6 +28,10 @@ function loadPtbr():
     registerTranslation("ptbr", "control.crewmatesWon", "&bOs Tripulantes venceram!")
     registerTranslation("ptbr", "control.impostorsWon", "&cOs Impostores venceram!")
     registerTranslation("ptbr", "control.impostorsList", "&7Impostores:")
+    registerTranslation("ptbr", "control.alreadyRunning", "&cJá existe uma partida em andamento. Use /end primeiro.")
+    registerTranslation("ptbr", "control.alreadyStarting", "&cA partida já está começando.")
+    registerTranslation("ptbr", "control.notEnoughPlayers", "&cSão necessários no mínimo {1} jogadores para iniciar uma partida (atualmente {2}).")
+    registerTranslation("ptbr", "control.tooManyPlayers", "&cO máximo é de {1} jogadores (atualmente {2}). Alguns jogadores precisam sair antes.")
     registerTranslation("ptbr", "control.gameOver", "&cJogo encerrado!")
     registerTranslation("ptbr", "control.youAreImpostor1", "&cVocê é o &4&lIMPOSTOR&c!")
     registerTranslation("ptbr", "control.youAreImpostor2", "&7Elimine a tripulação antes que completem as tarefas.")
@@ -47,6 +51,9 @@ function loadPtbr():
     registerTranslation("ptbr", "hat.unlocked", "&6Novo chapéu desbloqueado: &e{1}")
 
     # joinleave
+    registerTranslation("ptbr", "joinleave.rejoinedKilled", "&cVocê reconectou mais de uma vez nesta partida, então foi eliminado.")
+    registerTranslation("ptbr", "joinleave.rejoined1", "&aBem-vindo de volta! Você está na mesma partida novamente.")
+    registerTranslation("ptbr", "joinleave.rejoined2", "&7Seu papel, suas tasks e seu estado foram restaurados.")
     registerTranslation("ptbr", "joinleave.gameInProgress1", "&cA partida já está em andamento.")
     registerTranslation("ptbr", "joinleave.gameInProgress2", "&7Você entrou como fantasma espectador.")
     registerTranslation("ptbr", "joinleave.gameInProgress3", "&7Aguarde a próxima partida para jogar normalmente.")
@@ -70,6 +77,7 @@ function loadPtbr():
     registerTranslation("ptbr", "meeting.noMeeting", "&cNão há nenhuma reunião em andamento.")
     registerTranslation("ptbr", "meeting.ghostsCannotVote", "&cFantasmas não podem votar.")
     registerTranslation("ptbr", "meeting.timeUp", "&cO tempo acabou! A votação foi encerrada.")
+    registerTranslation("ptbr", "meeting.voteCancelled", "&e{1} &7saiu do jogo. Seu voto nele foi cancelado: &fvote novamente!")
     registerTranslation("ptbr", "meeting.didNotVote", "&8Não votou")
     registerTranslation("ptbr", "meeting.alreadyVoted", "&cVocê já votou.")
 
@@ -369,6 +377,8 @@ function loadPtbr():
 
     registerTranslation("ptbr", "scoreboard.completedTasks", "&7Tasks Concluídas: &e{1}&7/&a{2}")
     registerTranslation("ptbr", "scoreboard.ready", "Pronto!")
+    registerTranslation("ptbr", "scoreboard.sabotageCooldownRemaining", "&7Cooldown de Sabotagem: &c{1}")
+    registerTranslation("ptbr", "scoreboard.sabotageInProgress", "&7Sabotagem: &eEm andamento")
     registerTranslation("ptbr", "scoreboard.killCooldownRemaining", "&7Cooldown de Kill: &c{1}")
     registerTranslation("ptbr", "scoreboard.yourTasks", "&7Suas Tasks: &e{1}&7/&a{2}")
 

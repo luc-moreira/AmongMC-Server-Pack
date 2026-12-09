@@ -1,3 +1,59 @@
+# ============================================================
+# PLAYERS JOINING / LEAVING
+# ============================================================
+# - Part of the current match, left and came back (match not ending): everything is restored (role,
+#   tasks, alive/dead, kill cooldown...). In a meeting they are sent to the meeting room.
+# - Not part of the match (or it is ending): joins as a spectator ghost and affects nothing.
+# - The match NEVER waits for someone who left: win conditions only count players who are online.
+#
+# "Part of the match" = being in {game.impostors::*} or {game.crewmates::*}. Both lists are rebuilt
+# at every /start (and wiped by resetGame()), so data from ANOTHER match is never restored.
+
+# Lists hold Player objects. After a relog the player is a NEW object, so the entries with the same
+# uuid are replaced by it; otherwise "list contains player" can fail for someone who came back.
+function relinkPlayer(p: player):
+    set {_uuid} to uuid of {_p}
+    loop {game.impostors::*}:
+        if uuid of loop-value is {_uuid}:
+            set {game.impostors::%loop-index%} to {_p}
+    loop {game.crewmates::*}:
+        if uuid of loop-value is {_uuid}:
+            set {game.crewmates::%loop-index%} to {_p}
+    loop {game.ghosts::*}:
+        if uuid of loop-value is {_uuid}:
+            set {game.ghosts::%loop-index%} to {_p}
+
+# True for the players who were dealt a role in the current match (alive, dead or offline)
+function isMatchMember(p: player) :: boolean:
+    if {game.impostors::*} contains {_p}:
+        return true
+    if {game.crewmates::*} contains {_p}:
+        return true
+    return false
+
+# Hide/show is stored per viewer and is lost when someone disconnects, so it must be rebuilt for
+# everybody who comes in: ghosts and impostors inside a vent are invisible to everyone.
+function refreshVisibility(p: player):
+    loop all players:
+        if loop-player is {_p}:
+            continue
+
+        # What the joining player sees
+        if {game.ghosts::*} contains loop-player:
+            hide loop-player from {_p}
+        else if {vent.active::%uuid of loop-player%} is true:
+            hide loop-player from {_p}
+        else:
+            reveal loop-player to {_p}
+
+        # What everybody else sees of the joining player
+        if {game.ghosts::*} contains {_p}:
+            hide {_p} from loop-player
+        else if {vent.active::%uuid of {_p}%} is true:
+            hide {_p} from loop-player
+        else:
+            reveal {_p} to loop-player
+
 on join:
     apply potion effect of night vision 1 to player for 999999 seconds
     hide particles for player's night vision potion effect
@@ -6,60 +62,148 @@ on join:
 
     updateSpeed(player)
     set food level of player to 2
-    updateCall()
+    set health of player to 20
     set entity interaction range attribute of player to 4
 
     remove blindness from player
-    updateTasks()
-    updateCall()
-    updateTab()
-    updateScoreboard(player)
-    updateInventory(player)
 
-    delete {killCooldown.%uuid of player%}
-    delete {vent.active.%uuid of player%}
-    delete {vent.index.%uuid of player%}
+    # Must come before anything reads the player lists
+    relinkPlayer(player)
 
     recalculatePlayerAchievements(player)
 
+    # ---------------- Lobby ----------------
     if {game.state} is "waiting":
+        delete {killCooldown::%uuid of player%}
+        delete {vent.active::%uuid of player%}
+        delete {vent.index::%uuid of player%}
 
-        teleport player to location(118.5, -58.5, 281.5, world("amongmc"))
+        teleport player to lobbySpawn()
+        updateCall()
+        updateTab()
+        updateScoreboard(player)
         updateInventory(player)
+        updateTasks()
         stop
 
+    # ------------- Came back to the SAME match -------------
+    if {game.state} is "running" or "meeting":
+        if isMatchMember(player) is true:
+            # Whatever vent state they had was dropped when they left
+            delete {vent.active::%uuid of player%}
+            delete {vent.index::%uuid of player%}
+
+            # Coming back a SECOND time (or more) in the same match is not allowed to be a free reset:
+            # if they are still alive they die
+            add 1 to {game.rejoins::%uuid of player%}
+            if {game.rejoins::%uuid of player%} >= 2:
+                if {game.ghosts::*} does not contain player:
+                    kill(player)
+                    send getTr("joinleave.rejoinedKilled") to player
+
+            updateSpeed(player)
+            refreshVisibility(player)
+
+            # In a meeting: to the meeting room. Also when they left during a meeting that is over
+            # now (e.g. in the ejection scene): that is not a place to continue from.
+            if {game.state} is "meeting":
+                teleportToMeeting(player)
+            else if {game.leftState::%uuid of player%} is "meeting":
+                teleportToMeeting(player)
+            delete {game.leftState::%uuid of player%}
+
+            # The lights sabotage blinds everybody except impostors
+            if {sabotage.lights.active} is true:
+                if {game.impostors::*} does not contain player:
+                    applyLightsBlindness(player)
+
+            updateInventory(player)
+            updateNameTags()
+            updateCall()
+            updateTab()
+            updateScoreboard(player)
+
+            send ""
+            send getTr("joinleave.rejoined1") to player
+            send getTr("joinleave.rejoined2") to player
+
+            updateTasks()
+            stop
+
+    # ------------- Spectator: not part of this match (or it is ending) -------------
+    kill(player)
+    refreshVisibility(player)
+
+    clear player's inventory
+
+    if {game.state} is "meeting":
+        teleportToMeeting(player)
     else:
-        # Late joiner who never took part in this match: drop any task data left over from a
-        # previous match (resetGame only clears players that were online), so it is not counted
-        if {game.impostors::*} does not contain player:
-            if {game.crewmates::*} does not contain player:
-                delete {playerTasks.%uuid of player%::*}
-                delete {playerTasksDone.%uuid of player%::*}
-                delete {playerTaskStep.%uuid of player%::*}
-                delete {playerTaskProgress.%uuid of player%::*}
-                delete {playerTaskDone.%uuid of player%::*}
+        teleport player to lateJoinSpawn()
 
-        kill(player)
+    updateCall()
+    updateTab()
+    updateScoreboard(player)
 
-        clear player's inventory
-
-        teleport player to location(118, -59, 215, world("amongmc"))
-
-        send ""
-        send getTr("joinleave.gameInProgress1") to player
-        send getTr("joinleave.gameInProgress2") to player
-        send getTr("joinleave.gameInProgress3") to player
+    send ""
+    send getTr("joinleave.gameInProgress1") to player
+    send getTr("joinleave.gameInProgress2") to player
+    send getTr("joinleave.gameInProgress3") to player
 
     updateTasks()
 
 on quit:
 
-    if {game.state} is not "running":
+    if {game.state} is not "running" or "meeting":
         stop
 
-    if {game.ghosts::*} contains player:
+    # Spectators leave no trace
+    if isMatchMember(player) is not true:
+        remove player from {game.ghosts::*}
         stop
 
-    kill(player)
+    # A match member keeps ALL of their state (role, tasks, alive/dead, kill cooldown...) so they can
+    # come back to the same match. Only the temporary things are dropped.
+    set {_session} to {game.session}
+
+    if {vent.active::%uuid of player%} is true:
+        delete {vent.active::%uuid of player%}
+        delete {vent.index::%uuid of player%}
+        reveal player to all players
+        clear slot 6 of player
+        clear slot 7 of player
+        clear slot 8 of player
+
+    delete {openTask::%uuid of player%}
+
+    # Where the match was when they left (see the rejoin above)
+    set {game.leftState::%uuid of player%} to {game.state}
+
+    # Voting phase (not the ejection itself: the vote is already decided and the ejected player is
+    # still ejected even if they leave during it)
+    if {game.state} is "meeting":
+        if {meeting.finishing} is not true:
+            cancelVotesFor(player)
+
+    remove player from {sabotage.reactor.leftPlayers::*}
+    remove player from {sabotage.reactor.rightPlayers::*}
+    remove player from {sabotage.lights.fixers::*}
+    remove player from {sabotage.lab_fire.fixers::*}
+
+    # The quitting player still counts as online during this event: let the server remove them first
+    wait 1 tick
+
+    # The match was reset / ended meanwhile
+    if {game.session} is not {_session}:
+        stop
+
+    updateTab()
+    updateVitals()
+
+    # Recounts tasks WITHOUT them and ends the match if that decides it (the match never waits for
+    # someone to come back: e.g. the last impostor leaving is a crewmate victory)
     updateTasks()
-    checkEndGame()
+
+    # Someone who had not voted yet may have been the last one missing
+    if {game.state} is "meeting":
+        checkVotes()

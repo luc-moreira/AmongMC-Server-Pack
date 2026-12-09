@@ -156,6 +156,8 @@ on inventory click:
 
     if size of {wires.connected.%{_uuid}%::*} >= 3:
 
+        set {_gameSession} to {game.session}
+
         wait 1 second
 
         delete {wires.leftColor.%{_uuid}%::*}
@@ -165,7 +167,9 @@ on inventory click:
 
         close player's inventory
 
-        advanceTaskStep(player, "connect_wires", {wires.step.%uuid of player%})
+        # The game may have been reset during the wait: don't complete a task of another match
+        if {_gameSession} is {game.session}:
+            advanceTaskStep(player, "connect_wires", {wires.step.%uuid of player%})
         delete {wires.step.%uuid of player%}
 
 

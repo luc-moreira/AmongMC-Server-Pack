@@ -28,6 +28,10 @@ function loadEn():
     registerTranslation("en", "control.crewmatesWon", "&bThe Crewmates won!")
     registerTranslation("en", "control.impostorsWon", "&cThe Impostors won!")
     registerTranslation("en", "control.impostorsList", "&7Impostors:")
+    registerTranslation("en", "control.alreadyRunning", "&cA game is already in progress. Use /end first.")
+    registerTranslation("en", "control.alreadyStarting", "&cA game is already starting.")
+    registerTranslation("en", "control.notEnoughPlayers", "&cA minimum of {1} players is required to start a game (currently {2}).")
+    registerTranslation("en", "control.tooManyPlayers", "&cA maximum of {1} players is allowed (currently {2}). Some players need to leave first.")
     registerTranslation("en", "control.gameOver", "&cGame over!")
     registerTranslation("en", "control.youAreImpostor1", "&cYou are the &4&lIMPOSTOR&c!")
     registerTranslation("en", "control.youAreImpostor2", "&7Eliminate the crew before they finish their tasks.")
@@ -47,6 +51,9 @@ function loadEn():
     registerTranslation("en", "hat.unlocked", "&6New hat unlocked: &e{1}")
 
     # joinleave
+    registerTranslation("en", "joinleave.rejoinedKilled", "&cYou reconnected more than once in this match, so you were eliminated.")
+    registerTranslation("en", "joinleave.rejoined1", "&aWelcome back! You are in the same match again.")
+    registerTranslation("en", "joinleave.rejoined2", "&7Your role, tasks and status were restored.")
     registerTranslation("en", "joinleave.gameInProgress1", "&cThe game is already in progress.")
     registerTranslation("en", "joinleave.gameInProgress2", "&7You joined as a spectator ghost.")
     registerTranslation("en", "joinleave.gameInProgress3", "&7Wait for the next game to play normally.")
@@ -70,6 +77,7 @@ function loadEn():
     registerTranslation("en", "meeting.noMeeting", "&cThere is no meeting in progress.")
     registerTranslation("en", "meeting.ghostsCannotVote", "&cGhosts can't vote.")
     registerTranslation("en", "meeting.timeUp", "&cTime is up! Voting is over.")
+    registerTranslation("en", "meeting.voteCancelled", "&e{1} &7left the game. Your vote for them was cancelled: &fvote again!")
     registerTranslation("en", "meeting.didNotVote", "&8Did not vote")
     registerTranslation("en", "meeting.alreadyVoted", "&cYou already voted.")
 
@@ -368,6 +376,8 @@ function loadEn():
     registerTranslation("en", "scoreboard.dynamicTasks", "&fDynamic Tasks: {1}")
     registerTranslation("en", "scoreboard.completedTasks", "&7Completed Tasks: &e{1}&7/&a{2}")
     registerTranslation("en", "scoreboard.ready", "Ready!")
+    registerTranslation("en", "scoreboard.sabotageCooldownRemaining", "&7Sabotage Cooldown: &c{1}")
+    registerTranslation("en", "scoreboard.sabotageInProgress", "&7Sabotage: &eIn progress")
     registerTranslation("en", "scoreboard.killCooldownRemaining", "&7Kill Cooldown: &c{1}")
     registerTranslation("en", "scoreboard.yourTasks", "&7Your Tasks: &e{1}&7/&a{2}")
 

@@ -60,7 +60,7 @@ O passo a passo completo, incluindo como permitir que seus amigos se conectem, e
 - **Java 25** instalado nesse computador (veja [setup.md](setup.md))
 - Cerca de **4 GB de RAM livres** para o servidor
 - Jogadores: **Minecraft Java Edition 26.3** (ou **Bedrock Edition**, com algumas limitações)
-- Entre **3 e 16 jogadores** (de 4 a 10 é o ideal)
+- Entre **4 e 15 jogadores** (de 5 a 10 é o ideal)
 
 ## 📚 Documentação
 

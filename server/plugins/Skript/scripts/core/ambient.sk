@@ -82,7 +82,7 @@ function tpStartCooldown():
     delete {tp.cooldown}
 
 
-every 5 ticks:
+every 4 ticks:
     # Cheapest check first: while on cooldown nothing else runs
     if {tp.cooldown} is true:
         stop

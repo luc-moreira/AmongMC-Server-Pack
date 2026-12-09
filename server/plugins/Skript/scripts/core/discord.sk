@@ -1,10 +1,22 @@
+# Discord is optional: everything below is skipped while no bot token is configured (changeme.sk)
+function discordEnabled() :: boolean:
+    if {bot.token} is not set:
+        return false
+    if {bot.token} is "":
+        return false
+    return true
+
 function loadBot():
+    if discordEnabled() is not true:
+        send "[AmongMC] Discord is not configured, voice sync disabled." to console
+        stop
     set {bot} to a new discord bot
     set token of {bot} to {bot.token}
     login {bot} as "Bot"
 
 on unload:
-    stop bot {bot}
+    if {bot} is set:
+        stop bot {bot}
 
 discord command link <text>:
     prefixes: "!"
@@ -68,8 +80,8 @@ function muteAll():
 
 function muteDead():
 
-    set {_call} to voice channel with id "1522820042658549853"
-    set {_guild} to guild with id "1522820041744318465"
+    set {_call} to voice channel with id "%{bot.call}%"
+    set {_guild} to guild with id "%{bot.guild}%"
 
     loop all players:
 
@@ -90,8 +102,8 @@ function muteDead():
 
 function unmuteAll():
 
-    set {_call} to voice channel with id "1522820042658549853"
-    set {_guild} to guild with id "1522820041744318465"
+    set {_call} to voice channel with id "%{bot.call}%"
+    set {_guild} to guild with id "%{bot.guild}%"
 
     loop all players:
 
@@ -108,6 +120,8 @@ function unmuteAll():
 
 
 function updateCall():
+    if discordEnabled() is not true:
+        stop
     if {game.state} is "waiting":
         unmuteAll()
     else if {game.state} is "running":

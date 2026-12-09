@@ -1,7 +1,8 @@
 command /debugtask:
+    permission: op
     trigger:
-        loop {playerTasks.%uuid of player%::*}:
-            send "%loop-value% -> step: %{playerTaskStep.%uuid of player%.%loop-value%}%"
+        loop {playerTasks::%uuid of player%::*}:
+            send "%loop-value% -> step: %{playerTaskStep::%uuid of player%::%loop-value%}%"
 
 # ============================================================
 # LEVEL SYSTEM DEBUG COMMANDS (OP ONLY)
@@ -33,41 +34,46 @@ command /playerlevel <player>:
         send "&a%name of arg-1%'s XP: &e%{_xp}%"
         send "&aXP needed for next level: &e%levelToXpNeeded({_level}+1) - {_xp}%"
 
-command /matar <player>:
+command /ghost <player>:
+    aliases: matar
     permission: op
     trigger:
         kill(arg-1)
-        send "&c%arg-1% foi transformado em fantasma." to player
+        send "&c%arg-1% was turned into a ghost." to player
 
-command /reviver <player>:
+command /revive <player>:
+    aliases: reviver
     permission: op
     trigger:
         revive(arg-1)
-        send "&a%arg-1% foi revivido." to player
+        send "&a%arg-1% was revived." to player
 
 
 command /hide <player>:
     permission: op
     trigger:
         hide arg-1 from all players
-        send "&a%arg-1% foi escondido." to player
+        send "&a%arg-1% was hidden." to player
 
 
 command /reveal <player>:
     permission: op
     trigger:
         reveal arg-1 to all players
-        send "&a%arg-1% foi revelado." to player
+        send "&a%arg-1% was revealed." to player
 
-command /noend:
+
+# While it is on: checkEndGame() does nothing (the match never ends by kills/tasks/votes)
+# and /start accepts any number of players.
+command /debugmode:
+    aliases: noend
     permission: op
     trigger:
-        if {config.noEnd} is true:
-            delete {config.noEnd}
-            send "Game will end normally." to player
+        if {debug.mode} is true:
+            delete {debug.mode}
+            if {config.impostors} < 1:
+                set {config.impostors} to 1
+            adminLog("&e[DEBUG] Debug mode &cOFF&e: the game ends normally and the 4-15 player limit applies again.")
         else:
-            set {config.noEnd} to true
-            send "Game will not end." to player
-
-on load:
-    delete {config.noEnd}
+            set {debug.mode} to true
+            adminLog("&e[DEBUG] Debug mode &aON&e: the game will not end by itself and there is no player limit.")

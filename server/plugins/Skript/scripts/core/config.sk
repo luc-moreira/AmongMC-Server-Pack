@@ -240,7 +240,10 @@ on inventory click:
             remove 1 from {config.impostors}
 
         if {config.impostors} < 1:
-            set {config.impostors} to 1
+            if {debug.mode} is true:
+                set {config.impostors} to 0
+            else:
+                set {config.impostors} to 1
         if {config.impostors} > 3:
             set {config.impostors} to 3
 
@@ -631,10 +634,12 @@ on inventory click:
 
 
 on right click:
-    if player's tool is compass named getTr("config.gameConfig"):
-        cancel event
-        execute player command "config"
-        stop
+    if player's tool is compass:
+        set {_itemTag} to string tag "AmongMCItem" of custom nbt of player's tool
+        if {_itemTag} is "lobby_config":
+            cancel event
+            execute player command "config"
+            stop
 
 function updateSpeed(p: player):
     if {game.ghosts::*} contains {_p}:

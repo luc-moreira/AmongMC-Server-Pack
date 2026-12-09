@@ -1,15 +1,38 @@
+# The 8 places around the meeting table (numbered in the order players are placed)
+function meetingSpot(i: number) :: location:
+    if {_i} = 1:
+        return location(120.5, -58.5, 221.5, world("amongmc"))
+    if {_i} = 2:
+        return location(124.5, -58.5, 221.5, world("amongmc"))
+    if {_i} = 3:
+        return location(124.5, -58.5, 217.5, world("amongmc"))
+    if {_i} = 4:
+        return location(120.5, -58.5, 217.5, world("amongmc"))
+    if {_i} = 5:
+        return location(122.5, -58.5, 222.5, world("amongmc"))
+    if {_i} = 6:
+        return location(125.5, -58.5, 219.5, world("amongmc"))
+    if {_i} = 7:
+        return location(122.5, -58.5, 216.5, world("amongmc"))
+    return location(119.5, -58.5, 219.5, world("amongmc"))
+
+function meetingLookTarget() :: location:
+    return location(122.5, -59.5, 219.5, world("amongmc"))
+
+# Sends ONE player (someone who joined or came back during a meeting) to a random meeting spot
+function teleportToMeeting(p: player):
+    close {_p}'s inventory
+    set {_spot} to meetingSpot(random integer between 1 and 8)
+    set {_look} to meetingLookTarget()
+    teleport {_p} to {_spot}
+    make {_p} face {_look}
+
 function teleportMeeting():
 
-    set {_spots::1} to location(120.5, -58.5, 221.5, world("amongmc"))
-    set {_spots::5} to location(122.5, -58.5, 222.5, world("amongmc"))
-    set {_spots::2} to location(124.5, -58.5, 221.5, world("amongmc"))
-    set {_spots::6} to location(125.5, -58.5, 219.5, world("amongmc"))
-    set {_spots::3} to location(124.5, -58.5, 217.5, world("amongmc"))
-    set {_spots::7} to location(122.5, -58.5, 216.5, world("amongmc"))
-    set {_spots::4} to location(120.5, -58.5, 217.5, world("amongmc"))
-    set {_spots::8} to location(119.5, -58.5, 219.5, world("amongmc"))
+    loop 8 times:
+        set {_spots::%loop-number%} to meetingSpot(loop-number)
 
-    set {_look} to location(122.5, -59.5, 219.5, world("amongmc"))
+    set {_look} to meetingLookTarget()
 
     set {_i} to 1
 
@@ -74,6 +97,7 @@ function startMeeting(reporter: player):
         play sound "block.bell.use" with volume 10 and pitch 0.8 to loop-player
     set {game.state} to "meeting"
     set {meeting.timerActive} to true
+    add 1 to {sabotage.doors.token}
     updateCall()
     updateNameTags()
     clearBodies()
@@ -99,11 +123,11 @@ function startMeeting(reporter: player):
 
         set {_p} to loop-value
 
-        if {vent.active.%uuid of {_p}%} is not true:
+        if {vent.active::%uuid of {_p}%} is not true:
             continue
 
-        delete {vent.active.%uuid of {_p}%}
-        delete {vent.index.%uuid of {_p}%}
+        delete {vent.active::%uuid of {_p}%}
+        delete {vent.index::%uuid of {_p}%}
 
         reveal {_p} to all players
 
@@ -116,7 +140,8 @@ function startMeeting(reporter: player):
 on right click on armor stand:
     cancel event
 
-    if {game.state} is "meeting":
+    # Only while the match is running (not in the lobby, during a meeting or while the game is ending)
+    if {game.state} is not "running":
         stop
 
     if {game.ghosts::*} contains player:
@@ -124,20 +149,19 @@ on right click on armor stand:
     
     set {_loc} to location(122.5, -59, 219.5, world("amongmc"))
     if distance between clicked entity and {_loc} < 0.75:
-        if {meeting.cooldown.remaining} is set:
-            if {meeting.cooldown.remaining} > 0:
-                send getTr("meeting.cooldown", "%{meeting.cooldown.remaining}%") to player
-                stop
+        if {meeting.cooldown.remaining} > 0:
+            send getTr("meeting.cooldown", "%{meeting.cooldown.remaining}%") to player
+            stop
 
-            if {meeting.callsLeft.%uuid of player%} <= 0:
-                send getTr("meeting.noneLeft") to player
-                stop
+        if {meeting.callsLeft::%uuid of player%} <= 0:
+            send getTr("meeting.noneLeft") to player
+            stop
 
-            if {sabotage.lights.active} or {sabotage.lab_fire.active} or {sabotage.reactor.active} is true:
-                send getTr("meeting.cannotStartDuringSabotage") to player
-                stop
+        if {sabotage.lights.active} or {sabotage.lab_fire.active} or {sabotage.reactor.active} is true:
+            send getTr("meeting.cannotStartDuringSabotage") to player
+            stop
 
-            remove 1 from {meeting.callsLeft.%uuid of player%}
+        remove 1 from {meeting.callsLeft::%uuid of player%}
         # Achievement: meeting called (manual button press only, not body report)
         addAchievementProgress(player, "first_meeting", 1)
         addAchievementProgress(player, "meeting_called_10", 1)
@@ -159,7 +183,7 @@ command /votar:
             send getTr("meeting.ghostsCannotVote")
             stop
 
-        if {vote.%uuid of player%} is set:
+        if {vote::%uuid of player%} is set:
             send getTr("meeting.alreadyVoted")
             stop
 
@@ -207,7 +231,7 @@ command /votar:
 
             set {_display} to "%loop-value%"
             set slot {_slot} of {_inv} to {_wool} named "%chatColor(loop-value)%%{_display}%"
-            set {voteSlot.%uuid of player%.%{_slot}%} to loop-value
+            set {voteSlot::%uuid of player%::%{_slot}%} to loop-value
 
             add 1 to {_slot}
 
@@ -234,7 +258,7 @@ on inventory click:
     
     if {_slot} = 26:
 
-        set {vote.%uuid of player%} to getTr("meeting.skip")
+        set {vote::%uuid of player%} to getTr("meeting.skip")
         add 1 to {votes.skip}
 
         close player's inventory
@@ -245,7 +269,7 @@ on inventory click:
         loop all players:
             if {game.ghosts::*} does not contain loop-player:
                 add 1 to {_alive}
-                if {vote.%uuid of loop-value%} is set:
+                if {vote::%uuid of loop-value%} is set:
                     add 1 to {_voted}
 
         set {_remaining} to {_alive} - {_voted}
@@ -259,18 +283,18 @@ on inventory click:
         stop
 
     
-    if {voteSlot.%uuid of player%.%{_slot}%} is not set:
+    if {voteSlot::%uuid of player%::%{_slot}%} is not set:
         stop
 
-    set {_target} to {voteSlot.%uuid of player%.%{_slot}%}
+    set {_target} to {voteSlot::%uuid of player%::%{_slot}%}
 
     if {_target} is not a player:
         stop
 
 
 
-    set {vote.%uuid of player%} to uuid of {_target}
-    add 1 to {votes.%uuid of {_target}%}
+    set {vote::%uuid of player%} to uuid of {_target}
+    add 1 to {votes::%uuid of {_target}%}
 
     close player's inventory
 
@@ -280,7 +304,7 @@ on inventory click:
     loop all players:
         if  {game.ghosts::*} does not contain loop-player:
             add 1 to {_alive}
-            if {vote.%uuid of loop-value%} is set:
+            if {vote::%uuid of loop-value%} is set:
                 add 1 to {_voted}
 
     set {_remaining} to {_alive} - {_voted}
@@ -289,6 +313,27 @@ on inventory click:
 
 
     checkVotes()
+
+# Someone left during the voting phase: the votes they had received are cancelled, their voters are
+# told to vote again, and if the time is almost over it goes back to 10 seconds so they can do it.
+function cancelVotesFor(p: player):
+    set {_uuid} to uuid of {_p}
+
+    loop all players:
+        if loop-player is {_p}:
+            continue
+        if {vote::%uuid of loop-player%} is {_uuid}:
+            delete {vote::%uuid of loop-player%}
+            send getTr("meeting.voteCancelled", "%chatColor({_p})%%name of {_p}%") to loop-player
+            play sound "minecraft:block.note_block.bass" with volume 0.6 and pitch 1 to loop-player
+
+    set {_received} to {votes::%{_uuid}%}
+    delete {votes::%{_uuid}%}
+
+    if {_received} > 0:
+        if {meeting.timeLeft} is set:
+            if {meeting.timeLeft} < 10:
+                set {meeting.timeLeft} to 10
 
 function checkVotes():
 
@@ -304,8 +349,11 @@ function checkVotes():
 
             add 1 to {_alive}
 
-            if {vote.%uuid of loop-player%} is set:
+            if {vote::%uuid of loop-player%} is set:
                 add 1 to {_voted}
+
+    if {_alive} <= 0:
+        stop
 
     if {_alive} = {_voted}:
         finishVoting()
@@ -321,6 +369,7 @@ function finishVoting():
         stop
     set {meeting.finishing} to true
     set {meeting.timerActive} to false
+    set {_session} to {game.session}
 
     if {votes.skip} is not set:
         set {votes.skip} to 0
@@ -342,7 +391,7 @@ function finishVoting():
             if  {game.ghosts::*} contains loop-player:
                 continue
 
-            set {_votes} to {votes.%uuid of loop-player%}
+            set {_votes} to {votes::%uuid of loop-player%}
             if {_votes} is not set:
                 set {_votes} to 0
 
@@ -362,17 +411,17 @@ function finishVoting():
             if  {game.ghosts::*} contains loop-player:
                 continue
 
-            set {_votes} to {votes.%uuid of loop-player%}
+            set {_votes} to {votes::%uuid of loop-player%}
             if {_votes} is not set:
                 set {_votes} to 0
 
-            if {vote.%uuid of loop-player%} is not set:
+            if {vote::%uuid of loop-player%} is not set:
                 # Didn't vote before the time ran out: counts for nothing (NOT a skip)
                 set {_vote} to getTr("meeting.didNotVote")
-            else if {vote.%uuid of loop-player%} is getTr("meeting.skip"):
+            else if {vote::%uuid of loop-player%} is getTr("meeting.skip"):
                 set {_vote} to getTr("meeting.skip")
             else:
-                set {_player} to {vote.%uuid of loop-player%} parsed as player
+                set {_player} to {vote::%uuid of loop-player%} parsed as player
                 set {_vote} to "%chatColor({_player})%%{_player}%"
 
             broadcast getTr("meeting.playerVoteDetail", "%chatColor(loop-value)%%loop-value%", "%{_votes}%", "%{_vote}%")
@@ -394,8 +443,8 @@ function finishVoting():
         if {game.ghosts::*} contains loop-player:
             continue
         set {_targetUUID} to uuid of loop-player
-        if {votes.%{_targetUUID}%} is set:
-            add {votes.%{_targetUUID}%} to {game.votesReceived::%{_targetUUID}%}
+        if {votes::%{_targetUUID}%} is set:
+            add {votes::%{_targetUUID}%} to {game.votesReceived::%{_targetUUID}%}
 
     if {_tie} is true:
         broadcast getTr("meeting.tie")
@@ -417,21 +466,24 @@ function finishVoting():
         set {_winnerUUID} to uuid of {_winner}
 
         # Achievement: Jester (ejected while having voted for yourself)
-        if {vote.%{_winnerUUID}%} is {_winnerUUID}:
+        if {vote::%{_winnerUUID}%} is {_winnerUUID}:
             addAchievementProgress({_winner}, "jester", 1)
 
         # Track correct votes for achievement (applied at end of match to not reveal impostor)
         if {game.impostors::*} contains {_winner}:
             loop all players:
-                if {vote.%uuid of loop-value%} is {_winnerUUID}:
+                if {vote::%uuid of loop-value%} is {_winnerUUID}:
                     add 1 to {game.correctVotesThisMatch::%uuid of loop-value%}
 
         kickPlayer({_winner})
 
-    loop all players:
-        delete {vote.%uuid of loop-player%}
-        delete {voteSlot.%uuid of loop-player%::*}
-        delete {votes.%uuid of loop-player%}
+    # The game was reset (/end) during the ejection: resetGame() already cleaned everything
+    if {_session} is not {game.session}:
+        stop
+
+    delete {vote::*}
+    delete {voteSlot::*}
+    delete {votes::*}
     delete {votes.skip}
     delete {meeting.timeLeft}
     delete {meeting.timerActive}
@@ -443,7 +495,8 @@ function finishVoting():
     set {sabotage.doors.active} to false
 
     loop all players:
-        updateInventory(loop-player)
+        if {_winner} is not loop-player:
+            updateInventory(loop-player)
         updateScoreboard(loop-player)
         play sound "minecraft:block.beacon.deactivate" with volume 0.7 and pitch 1.4 to loop-player
 
@@ -498,7 +551,8 @@ every 1 second:
 
 on right click:
     if tool of player is book:
-        if name of tool of player is getTr("meeting.voteItem"):
+        set {_itemTag} to string tag "AmongMCItem" of custom nbt of player's tool
+        if {_itemTag} is "meeting_vote":
             cancel event
             execute player command "votar"
             stop

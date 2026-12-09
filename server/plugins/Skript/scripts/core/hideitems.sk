@@ -10,6 +10,12 @@ import:
     org.bukkit.inventory.ItemStack
 
 on load:
+    # entity id -> player, so the packet listener does a lookup instead of looping every player
+    delete {hideitems.byId::*}
+    loop all players:
+        set {_pid} to loop-player.getEntityId()
+        set {hideitems.byId::%{_pid}%} to loop-player
+
     set {_manager} to ProtocolLibrary.getProtocolManager()
 
     if {hideitems.listener} is set:
@@ -24,12 +30,7 @@ on load:
         set {_packet} to {_packetEvent}.getPacket()
         set {_entityId} to {_packet}.getIntegers().read(0)
 
-        set {_target} to null
-
-        loop all players:
-            if loop-player.getEntityId() is {_entityId}:
-                set {_target} to loop-player
-                stop loop
+        set {_target} to {hideitems.byId::%{_entityId}%}
 
         if {_target} is not set:
             stop
@@ -92,7 +93,16 @@ on load:
 
 
 
+on join:
+    set {_pid} to player.getEntityId()
+    set {hideitems.byId::%{_pid}%} to player
+
+on quit:
+    set {_pid} to player.getEntityId()
+    delete {hideitems.byId::%{_pid}%}
+
 on unload:
+    delete {hideitems.byId::*}
     if {hideitems.listener} is set:
         set {_manager} to ProtocolLibrary.getProtocolManager()
         {_manager}.removePacketListener({hideitems.listener})

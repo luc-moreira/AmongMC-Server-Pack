@@ -27,10 +27,12 @@ Then, **register the new language in `translate.sk`** so the game knows that it 
 Run:
 
 ```text
-checkmissing.py
+python checkmissing.py
 ```
 
 When prompted for the language, enter the language code you just created.
+
+It can also run without questions (useful for automation): `python checkmissing.py --lang fr --no-comments`, and `--strict` makes it exit with an error if anything is wrong. It also checks the game scripts: every `getTr("some.id")` used in the code must be registered in `en` or `ptbr`.
 
 For example:
 

@@ -156,7 +156,7 @@ You can also host through **port forwarding** on your router, but **this is not 
 | "Failed to bind to port" | Another server is already running on this computer. Close it and try again. |
 | Friends can't connect | Check that everyone is in the same VPN network and using the right IP. If your firewall asks whether to allow Java, allow it. |
 | A plugin failed to download | Download it manually (see [step 3](#3-install-the-server-pack)). |
-| The game won't start | The player starting the game needs to be an operator. See [gameplay.md](gameplay.md). |
+| The game won't start | The player starting the game must be an operator. See [gameplay.md](gameplay.md). |
 
 ---
 

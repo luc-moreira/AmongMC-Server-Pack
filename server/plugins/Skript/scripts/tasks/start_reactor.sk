@@ -97,6 +97,8 @@ function reactorSuccess(p: player):
 
     play sound "minecraft:entity.player.levelup" with volume 1 and pitch 1.2 to {_p}
 
+    set {_gameSession} to {game.session}
+
     wait 20 ticks
 
     close {_p}'s inventory
@@ -106,7 +108,9 @@ function reactorSuccess(p: player):
     delete {reactor.input.%uuid of {_p}%}
     delete {reactor.showing.%uuid of {_p}%}
 
-    advanceTaskStep({_p}, "start_reactor")
+    # The game may have been reset during the wait
+    if {_gameSession} is {game.session}:
+        advanceTaskStep({_p}, "start_reactor")
 
 function reactorFail(p: player):
 

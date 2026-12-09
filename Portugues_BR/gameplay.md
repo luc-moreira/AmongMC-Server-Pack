@@ -101,14 +101,9 @@ Jogadores operadores também recebem uma **bússola**, que abre o menu de config
 
 ### Quantidade de jogadores
 
-O jogo não possui um limite configurado de jogadores. A quantidade recomendada é de **4 a 10 jogadores**, e os limites práticos são:
+Uma partida precisa de **4 a 15 jogadores**. O `/start` se recusa a iniciar com menos ou mais que isso. A quantidade recomendada é de **5 a 10 jogadores**.
 
-- **Mínimo:** 3 jogadores
-- **Máximo:** 16 jogadores
-
-Com menos de **3 jogadores**, o impostor vence automaticamente.
-
-Com mais de **16 jogadores**, o sistema de cores deixa de funcionar corretamente (existem apenas 16 cores), o que causa diversos problemas durante a partida.
+**Testando sozinho?** Operadores podem digitar `/debugmode` para ligar o modo de debug: os limites de jogadores são ignorados e o jogo nunca termina sozinho. Digite de novo para desligar.
 
 ---
 
@@ -169,7 +164,7 @@ Uma reunião começa quando um jogador **reporta um corpo** ou **convoca uma reu
 ### Apenas operadores
 
 | Comando | O que faz |
-|---------|----------|-----------|
+|---------|-----------|
 | `/comecar` | Inicia uma nova partida |
 | `/parar` | Encerra a partida atual |
 | `/config` | Abre o menu de configurações da partida |
@@ -258,12 +253,14 @@ Chapéus são itens cosméticos que aparecem na cabeça do seu personagem. Eles 
 
 ## 10. Entrar ou sair durante uma partida
 
-O AmongMC foi programado para lidar com jogadores que entram ou saem durante uma partida:
+O AmongMC lida com jogadores que entram ou saem durante uma partida:
 
-- Se um jogador entrar sem ter participado desde o início, ele é colocado automaticamente como **espectador**.
-- Se um jogador que já estava na partida sair e entrar novamente, ele deve retornar como **fantasma**, preservando o estado da partida.
-
-Apesar desse comportamento existir, **ele não foi extensivamente testado** e pode conter bugs. Sempre que possível, jogadores que precisem sair devem aguardar o término da partida para entrar novamente.
+- Se um jogador entrar sem ter participado desde o início, ele entra como **espectador**. Ele só assiste e não afeta o jogo de nenhuma forma.
+- Se um jogador que fazia parte da partida sair e voltar **durante a mesma partida** (e ela ainda não estiver encerrando), tudo é mantido como estava: mesmo papel, mesmas tasks, mesmo estado vivo ou morto. Se houver uma reunião, ele é levado para a sala de reunião. Caso contrário, continua onde estava.
+- Dados de uma partida anterior nunca são restaurados: quem saiu durante outra partida entra na nova como espectador.
+- **A partida nunca espera quem saiu.** Só os jogadores online contam para as condições de vitória. Por exemplo, se o último impostor sair, os tripulantes vencem.
+- **Voltar uma segunda vez mata.** Sair e voltar uma vez é permitido, mas se o jogador reconectar uma segunda vez na mesma partida e ainda estiver vivo, ele é eliminado. Isso impede que desconexões sejam usadas como vantagem.
+- **Sair durante uma votação:** os votos que o jogador tinha recebido são cancelados e quem votou nele é avisado para votar novamente. Se restavam menos de 10 segundos, o tempo volta para 10 segundos. Se o jogador sair durante a ejeção em si, ele continua sendo expulso normalmente.
 
 ---
 

@@ -328,6 +328,8 @@ on inventory click:
 
 
 on right click:
-    if player's tool is leather helmet named getTr("hat.chooseHat"):
-        cancel event
-        execute player command "hat"
+    if player's tool is leather helmet:
+        set {_itemTag} to string tag "AmongMCItem" of custom nbt of player's tool
+        if {_itemTag} is "lobby_hat":
+            cancel event
+            execute player command "hat"

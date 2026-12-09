@@ -1,6 +1,6 @@
 function prepare_reagent(p: player, step: number):
 
-    if {reagent.processing.%uuid of {_p}%} is true:
+    if {reagent.processing::%uuid of {_p}%} is true:
         send getTr("task.reagentBusy") to {_p} 
         stop
 
@@ -86,8 +86,10 @@ function prepare_reagent(p: player, step: number):
     set {reagent.progress.%uuid of {_p}%} to 0
 
 
-    if {reagent.ready.%uuid of {_p}%} is true:
-        set slot 13 of {_inv} to potion named getTr("task.readyReagent") with item flags hide additional tooltip
+    if {reagent.ready::%uuid of {_p}%} is true:
+        set {_readyItem} to potion named getTr("task.readyReagent") with item flags hide additional tooltip
+        set string tag "AmongMCItem" of custom nbt of {_readyItem} to "reagent_ready"
+        set slot 13 of {_inv} to {_readyItem}
         
         loop 7 times:
             set slot (loop-number + 27) of {_inv} to gray stained glass pane named " "
@@ -118,7 +120,7 @@ on inventory click:
         if player is from floodgate:
             stop
         cancel event
-        if {reagent.ready.%uuid of player%} is not true:
+        if {reagent.ready::%uuid of player%} is not true:
             set player's cursor slot to event-item
             stop
 
@@ -127,7 +129,7 @@ on inventory click:
         stop
 
     if clicked slot is 13:
-        if {reagent.ready.%uuid of player%} is not true:
+        if {reagent.ready::%uuid of player%} is not true:
 
             if player's cursor slot is air:
                 cancel event
@@ -159,7 +161,7 @@ on inventory click:
 
                     close player's inventory
 
-                    set {reagent.processing.%uuid of player%} to true
+                    set {reagent.processing::%uuid of player%} to true
                     delete {reagent.progress.%uuid of player%}
 
                     send getTr("task.reagentStarted") to player
@@ -170,8 +172,8 @@ on inventory click:
                     if {_session} is not {game.session}:
                         stop
 
-                    set {reagent.ready.%uuid of player%} to true
-                    delete {reagent.processing.%uuid of player%}
+                    set {reagent.ready::%uuid of player%} to true
+                    delete {reagent.processing::%uuid of player%}
 
                     send getTr("task.reagentReady") to player
 
@@ -201,7 +203,10 @@ on inventory click:
                 stop
 
     if clicked slot is 13:
-        if name of event-item is getTr("task.readyReagent"):
+        set {_itemTag} to "none"
+        if event-item is not air:
+            set {_itemTag} to string tag "AmongMCItem" of custom nbt of event-item
+        if {_itemTag} is "reagent_ready":
 
             cancel event
 

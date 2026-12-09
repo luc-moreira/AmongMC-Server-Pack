@@ -25,13 +25,17 @@ function clean_lens(p: player, step: number):
         set {_color} to random integer between 1 and 3
 
         if {_color} = 1:
-            set slot {_slot} of {_inv} to brown stained glass pane named getTr("task.dirt")
+            set {_dirt} to brown stained glass pane named getTr("task.dirt")
 
         else if {_color} = 2:
-            set slot {_slot} of {_inv} to orange stained glass pane named getTr("task.dirt")
+            set {_dirt} to orange stained glass pane named getTr("task.dirt")
 
         else:
-            set slot {_slot} of {_inv} to yellow stained glass pane named getTr("task.dirt")
+            set {_dirt} to yellow stained glass pane named getTr("task.dirt")
+
+        # Identified by an NBT tag, not by its translated name
+        set string tag "AmongMCItem" of custom nbt of {_dirt} to "clean_lens_dirt"
+        set slot {_slot} of {_inv} to {_dirt}
 
     set slot 25 of {_inv} to wet sponge named getTr("task.sponge")
 
@@ -77,7 +81,12 @@ on inventory click:
         stop
 
 
-    if name of event-item is not getTr("task.dirt"):
+    if event-item is air:
+        cancel event
+        stop
+
+    set {_itemTag} to string tag "AmongMCItem" of custom nbt of event-item
+    if {_itemTag} is not "clean_lens_dirt":
         cancel event
         stop
 

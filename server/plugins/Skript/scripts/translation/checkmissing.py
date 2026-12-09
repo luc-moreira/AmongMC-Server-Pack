@@ -1,22 +1,46 @@
+import argparse
 import re
+import sys
 from pathlib import Path
 
 folder = Path(__file__).parent
+scripts_root = folder.parent
+
+# ---------------------------------------------------------------------------
+# Usage
+#   python checkmissing.py                   -> asks the questions below (when run in a terminal)
+#   python checkmissing.py --lang fr         -> checks only fr.sk
+#   python checkmissing.py --no-comments     -> no reference translations in the output file
+#   python checkmissing.py --strict          -> exit code 1 if anything is wrong (use it in CI)
+#
+# Besides the missing translations of each language, it also checks the CODE:
+# every getTr("literal.id") used in the scripts must be registered in en or ptbr.
+# (IDs built at runtime, like getTr("taskname.%{_id}%"), cannot be checked and are skipped.)
+# ---------------------------------------------------------------------------
+
+parser = argparse.ArgumentParser(description="Checks missing translations and translation IDs used in the code.")
+parser.add_argument("--lang", help="language code to check (e.g. en, ptbr). Default: all")
+parser.add_argument("--no-comments", action="store_true", help="do not include reference translations as comments")
+parser.add_argument("--strict", action="store_true", help="exit with code 1 if any problem is found")
+args = parser.parse_args()
+
+# Without any argument, in a terminal: keep the old interactive behavior
+if len(sys.argv) == 1 and sys.stdin.isatty():
+    select = input(
+        "Type the language to check (e.g., en, ptbr) or press enter to check all: "
+    ).strip().lower()
+    comment = input(
+        "Do you want to include comments with reference translations? (Y/n): "
+    ).strip().lower() != "n"
+else:
+    select = (args.lang or "").strip().lower()
+    comment = not args.no_comments
 
 # Todos os .sk, exceto translate.sk
 files = [
     file for file in folder.glob("*.sk")
     if file.name.lower() != "translate.sk"
 ]
-
-# Inputs
-select = input(
-    "Type the language to check (e.g., en, ptbr) or press enter to check all: "
-).strip().lower()
-
-comment = input(
-    "Do you want to include comments with reference translations? (Y/n): "
-).strip().lower() != "n"
 
 # ID -> {idioma: tradução}
 translations = {}
@@ -77,6 +101,7 @@ def get_reference_translation(translation_id, current_language):
 
 # Gera o resultado
 output = []
+problems = 0
 
 # Define quais arquivos serão verificados
 if select:
@@ -87,6 +112,7 @@ if select:
 
     if not selected_files:
         output.append(f"WARNING: Language '{select}' was not found.")
+        problems += 1
 else:
     selected_files = sorted(
         files,
@@ -103,6 +129,8 @@ for file in selected_files:
 
     # IDs que existem no idioma, mas não existem em en ou ptbr
     unknown = sorted(ids - reference_ids)
+
+    problems += len(missing) + len(unknown)
 
     output.append(f"===== {file.name} =====")
 
@@ -155,6 +183,48 @@ output_file.write_text(
     encoding="utf-8"
 )
 
+
+# ---------------------------------------------------------------------------
+# Code check: getTr("literal") used in the scripts but not registered anywhere
+# ---------------------------------------------------------------------------
+get_tr_pattern = re.compile(r'getTr\(\s*"([^"]+)"')
+reference_lower = {translation_id.lower() for translation_id in reference_ids}
+
+used_but_unregistered = {}
+
+for script in sorted(scripts_root.rglob("*.sk")):
+    # translation files only register IDs, they don't use them
+    if folder in script.parents:
+        continue
+
+    text = script.read_text(encoding="utf-8")
+
+    for line_number, line in enumerate(text.splitlines(), start=1):
+        for translation_id in get_tr_pattern.findall(line):
+            # Dynamic IDs (built at runtime) can't be checked
+            if "%" in translation_id or "{" in translation_id:
+                continue
+
+            if translation_id.lower() not in reference_lower:
+                relative = script.relative_to(scripts_root)
+                used_but_unregistered.setdefault(translation_id, []).append(
+                    f"{relative}:{line_number}"
+                )
+
+problems += len(used_but_unregistered)
+
 print(f"Files Checked: {len(selected_files)}")
 print(f"Reference IDs (en + ptbr): {len(reference_ids)}")
 print(f"Result saved to: {output_file}")
+
+if used_but_unregistered:
+    print("")
+    print("ERROR: IDs used in the code (getTr) but not registered in en or ptbr:")
+    for translation_id, places in sorted(used_but_unregistered.items()):
+        print(f"    {translation_id}  ({', '.join(places[:3])}{'...' if len(places) > 3 else ''})")
+else:
+    print("Code check: every getTr ID used in the scripts is registered.")
+
+if args.strict and problems:
+    print(f"\nFAILED: {problems} problem(s) found.")
+    sys.exit(1)

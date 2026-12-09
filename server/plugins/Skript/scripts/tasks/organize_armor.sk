@@ -43,7 +43,7 @@ function organize_armor(p: player, step: number):
         set {_item} to random element out of {_items::*}
         remove {_item} from {_items::*}
 
-        set slot {_slot} of {_inv} to {_item} named " "
+        set slot {_slot} of {_inv} to {_item} with item flag hide attributes
 
     open {_inv} to {_p}
 

@@ -99,7 +99,7 @@ function updateScoreboard(p: player):
 
         if {game.impostors::*} contains {_p}:
 
-            set {_cd} to {killCooldown.%uuid of {_p}%}
+            set {_cd} to {killCooldown::%uuid of {_p}%}
 
             if {_cd} is not set:
                 set {_cd} to 0
@@ -109,14 +109,27 @@ function updateScoreboard(p: player):
 
             set line 2 of fastboard of {_p} to getTr("scoreboard.killCooldownRemaining", "%{_cd}%")
 
+            # Line 3: sabotage cooldown, right below the kill cooldown
+            if {game.state} is "running":
+                if {sabotage.cooldownRemaining} > 0:
+                    set {_sab} to "%{sabotage.cooldownRemaining}%"
+                    set line 3 of fastboard of {_p} to getTr("scoreboard.sabotageCooldownRemaining", "%{_sab}%")
+                else if sabotageReady() is true:
+                    set {_sab} to getTr("scoreboard.ready")
+                    set line 3 of fastboard of {_p} to getTr("scoreboard.sabotageCooldownRemaining", "%{_sab}%")
+                else:
+                    set line 3 of fastboard of {_p} to getTr("scoreboard.sabotageInProgress")
+            else:
+                set line 3 of fastboard of {_p} to ""
+
         else:
 
-            set {_donePlayer} to size of {playerTasksDone.%uuid of {_p}%::*}
-            set {_totalPlayer} to {_donePlayer} + size of {playerTasks.%uuid of {_p}%::*}
+            set {_donePlayer} to size of {playerTasksDone::%uuid of {_p}%::*}
+            set {_totalPlayer} to {_donePlayer} + size of {playerTasks::%uuid of {_p}%::*}
 
             set line 2 of fastboard of {_p} to getTr("scoreboard.yourTasks", "%{_donePlayer}%", "%{_totalPlayer}%")
 
-        set line 3 of fastboard of {_p} to ""
+            set line 3 of fastboard of {_p} to ""
 
         # During meetings the task list is replaced by meeting info (everyone sees it, impostors included)
         if {game.state} is "meeting":
@@ -141,7 +154,7 @@ function updateScoreboard(p: player):
 
                 add 1 to {_alive}
 
-                if {vote.%uuid of loop-player%} is set:
+                if {vote::%uuid of loop-player%} is set:
                     add 1 to {_voted}
 
             if {meeting.timeLeft} is set:
@@ -184,7 +197,7 @@ function updateScoreboard(p: player):
 
         if {_p} is not in {game.impostors::*}:
 
-            loop {playerTasks.%uuid of {_p}%::*}:
+            loop {playerTasks::%uuid of {_p}%::*}:
 
                 set {_id} to loop-value
 
@@ -200,13 +213,13 @@ function updateScoreboard(p: player):
 
                     if {task.%{_id}%.ordered} is true:
 
-                        set {_done} to {playerTaskStep.%uuid of {_p}%.%{_id}%} - 1
+                        set {_done} to {playerTaskStep::%uuid of {_p}%::%{_id}%} - 1
                         if {_done} < 0:
                             set {_done} to 0
 
                     else:
 
-                        set {_done} to {playerTaskProgress.%uuid of {_p}%.%{_id}%}
+                        set {_done} to {playerTaskProgress::%uuid of {_p}%::%{_id}%}
                         if {_done} is not set:
                             set {_done} to 0
 
@@ -220,7 +233,7 @@ function updateScoreboard(p: player):
                 if {_line} > 15:
                     stop
 
-            loop {playerTasksDone.%uuid of {_p}%::*}:
+            loop {playerTasksDone::%uuid of {_p}%::*}:
                 set {_id} to loop-value
 
                 set {_name} to getTr("taskname.%{_id}%")
@@ -234,6 +247,9 @@ function updateScoreboard(p: player):
                     stop
 
         else:
+
+            # Line 3 is the sabotage cooldown for impostors, so their list starts one line lower
+            set {_line} to 5
 
             if size of {game.impostors::*} = 1:
                 set line {_line} of fastboard of {_p} to getTr("scoreboard.alone")

@@ -60,7 +60,7 @@ The full step-by-step guide, including how to let your friends connect, is in **
 - **Java 25** installed on that computer (see [setup.md](setup.md))
 - About **4 GB of free RAM** for the server
 - Players: **Minecraft Java Edition 26.3** (or **Bedrock Edition**, with some limitations)
-- Between **3 and 16 players** (4 to 10 is the sweet spot)
+- Between **4 and 15 players** (5 to 10 is the sweet spot)
 
 ## 📚 Documentation
 

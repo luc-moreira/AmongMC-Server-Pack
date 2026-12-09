@@ -1,3 +1,9 @@
+on load:
+    # A reload in the middle of a movement would leave the elevator stuck on "moving" forever.
+    # With no known position it simply moves to whatever floor is requested next.
+    if {elevator.state} is "moving":
+        delete {elevator.state}
+
 function moveElevator(target: text):
 
     if {elevator.state} is "moving":
@@ -34,8 +40,9 @@ function moveElevator(target: text):
     else:
         set {_dy} to -11
 
+    # Only look at entities near the cabin (the box checks below do the exact filtering)
     if {_target} is "up":
-        loop all entities:
+        loop all entities in radius 3 around location(95.5, -58.5, 244.5, world("amongmc")):
 
             if x-coordinate of loop-entity >= 93.5:
                 if x-coordinate of loop-entity <= 97.5:
@@ -46,7 +53,7 @@ function moveElevator(target: text):
 
                                     teleport loop-entity to location(x-coordinate of loop-entity,y-coordinate of loop-entity + {_dy},z-coordinate of loop-entity,world of loop-entity,yaw of loop-entity,pitch of loop-entity)
     else:
-        loop all entities:
+        loop all entities in radius 3 around location(95.5, -47.5, 244.5, world("amongmc")):
 
             if x-coordinate of loop-entity >= 93.5:
                 if x-coordinate of loop-entity <= 97.5:

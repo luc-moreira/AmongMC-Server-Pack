@@ -14,7 +14,7 @@ on load:
     registerTask("download_obs", "93, -47, 246")
     registerTask("download_lib", "81, -58, 223")
     registerTask("download_work", "127, -58, 207")
-    registerTask("open_valve", "101, -59, 213")
+    registerTask("open_valve", "101, -59, 211")
     registerTask("connect_wires", "125, -58, 197, 124, -58, 237", false)
     registerTask("trim_plants", "103, -59, 199, 103, -59, 194", false)
     registerTask("destroy_asteroids", "95, -47, 251")

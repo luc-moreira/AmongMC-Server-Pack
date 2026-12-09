@@ -1,3 +1,10 @@
+# Sends a message to the console and to every operator online (errors/warnings players must not see)
+function adminLog(message: text):
+    send {_message} to console
+    loop all players:
+        if loop-player is op:
+            send {_message} to loop-player
+
 function resetGame():
 
     set {game.state} to "waiting"
@@ -24,6 +31,7 @@ function resetGame():
 
     delete {body::*}
     delete {bodyOwner::*}
+    delete {bodyLabel::*}
 
     delete {game.impostors::*}
     delete {game.crewmates::*}
@@ -36,18 +44,22 @@ function resetGame():
 
     clearBodies()
 
-    loop all players:
-        delete {playerTasks.%uuid of loop-player%::*}
-        delete {playerTasksDone.%uuid of loop-player%::*}
-        delete {playerTaskStep.%uuid of loop-player%::*}
-        delete {openTask.%uuid of loop-player%}
-        delete {playerTaskProgress.%uuid of loop-player%::*}
-        delete {playerTaskDone.%uuid of loop-player%::*}
-        delete {reagent.ready.%uuid of loop-player%}
-        delete {reagent.processing.%uuid of loop-player%}
-        delete {nav.failures.%uuid of loop-player%}
-        delete {playerGrouped.%uuid of loop-player%}
+    # Per-player match data lives in LIST variables keyed by uuid, so a single delete wipes
+    # everyone (including players who are offline right now)
+    delete {playerTasks::*}
+    delete {playerTasksDone::*}
+    delete {playerTaskStep::*}
+    delete {playerTaskProgress::*}
+    delete {playerTaskDone::*}
+    delete {openTask::*}
+    delete {reagent.ready::*}
+    delete {reagent.processing::*}
+    delete {nav.failures::*}
+    delete {playerGrouped::*}
+    delete {potion::*}
+    delete {labExperiment::*}
 
+    loop all players:
         close loop-player's inventory
 
     delete {sabotage.pause}
@@ -84,21 +96,27 @@ function resetGame():
 
     delete {sabotage.reactor.leftPressed}
     delete {sabotage.reactor.rightPressed}
+    delete {sabotage.reactor.leftPlayers::*}
+    delete {sabotage.reactor.rightPlayers::*}
+    delete {sabotage.lights.fixers::*}
+    delete {sabotage.lab_fire.fixers::*}
 
     delete {meeting.cooldown.remaining}
     delete {meeting.timeLeft}
     delete {meeting.timerActive}
     delete {meeting.finishing}
 
-    loop all players:
-        delete {meeting.callsLeft.%uuid of loop-player%}
-        delete {vote.%uuid of loop-player%}
-        delete {voteSlot.%uuid of loop-player%::*}
-        delete {votes.%uuid of loop-player%}
-
+    delete {meeting.callsLeft::*}
+    delete {vote::*}
+    delete {voteSlot::*}
+    delete {votes::*}
     delete {votes.skip}
 
     delete {killCooldown::*}
+    delete {vent.active::*}
+    delete {vent.index::*}
+    delete {game.rejoins::*}
+    delete {game.leftState::*}
 
     loop {doorMarkers::*}:
         set block above loop-value to air
@@ -106,6 +124,7 @@ function resetGame():
         set block 3 above loop-value to air
 
     set {sabotage.doors.active} to false
+    add 1 to {sabotage.doors.token}
 
     loop all players:
 
@@ -119,10 +138,6 @@ function resetGame():
         updateArmor(loop-player)
         updateSpeed(loop-player)
 
-        delete {killCooldown.%uuid of loop-player%}
-        delete {vent.active.%uuid of loop-player%}
-        delete {vent.index.%uuid of loop-player%}
-
     
 
 command /end:
@@ -135,7 +150,7 @@ command /end:
         send getTr("control.gameOver") to all players
 
         loop all players:
-            teleport loop-player to location(118.5, -58.5, 281.5, world("amongmc"))
+            teleport loop-player to lobbySpawn()
             updateInventory(loop-player)
             updateArmor(loop-player)
             updateScoreboard(loop-player)
@@ -144,16 +159,41 @@ command /end:
         announceLevelUps()
 
 
+# Allowed number of players for a normal match (debug mode ignores these)
+function minPlayers() :: number:
+    return 4
+
+function maxPlayers() :: number:
+    return 15
+
 command /start:
     aliases: comecar
     permission: op
     trigger:
 
+        # Blocks a second /start while the countdown below is still running
+        if {game.starting} is true:
+            send getTr("control.alreadyStarting") to player
+            stop
+
+        # Player limits (ignored in debug mode)
+        if {debug.mode} is true:
+            adminLog("&e[DEBUG] Starting in debug mode: the game will not end by itself.")
+        else:
+            set {_online} to size of all players
+            if {_online} < minPlayers():
+                send getTr("control.notEnoughPlayers", "%minPlayers()%", "%{_online}%") to player
+                stop
+            if {_online} > maxPlayers():
+                send getTr("control.tooManyPlayers", "%maxPlayers()%", "%{_online}%") to player
+                stop
+
+        set {game.starting} to true
+
         resetGame()
 
-
-        loop all players:
-            add loop-player to {game.crewmates::*}
+        # If /end is used during the countdown, resetGame() bumps the session and this start is cancelled
+        set {_session} to {game.session}
 
         send title "&e3" to all players for 20 ticks with fade in 0 ticks and fade out 5 ticks
 
@@ -167,6 +207,15 @@ command /start:
         send title "&c1" to all players for 20 ticks with fade in 0 ticks and fade out 5 ticks
 
         wait 1 second
+
+        delete {game.starting}
+
+        if {_session} is not {game.session}:
+            stop
+
+        # Everyone who is online NOW takes part (people who left or joined during the countdown are handled correctly)
+        loop all players:
+            add loop-player to {game.crewmates::*}
 
         set {game.state} to "running"
         # Initialize early bird tracking (kills before first meeting)
@@ -214,7 +263,7 @@ command /start:
 
             assignTasks(loop-player)
 
-            add size of {playerTasks.%uuid of loop-player%::*} to {game.totalTasks}
+            add size of {playerTasks::%uuid of loop-player%::*} to {game.totalTasks}
 
         loop all players:
 
@@ -259,14 +308,15 @@ command /start:
             send "&8&m----------------------------------------" to loop-value
 
         loop all players:
-            set {meeting.callsLeft.%uuid of loop-player%} to {config.meetingLimit}
+            set {meeting.callsLeft::%uuid of loop-player%} to {config.meetingLimit}
         startKillCooldown({config.initialKillCooldown})
         startSabotageCooldown({config.initialSabotageCooldown})
         set {meeting.cooldown.remaining} to {config.initialMeetingCooldown}
 
 function checkEndGame():
 
-    if {config.noEnd} is true:
+    # Debug mode (/debugmode): the match never ends by itself
+    if {debug.mode} is true:
         stop
 
     if {game.state} is "waiting":
@@ -280,9 +330,11 @@ function checkEndGame():
         if {game.ghosts::*} contains loop-player:
             continue
 
+        # Only online players count (the match never waits for someone who left), and only
+        # people who were dealt a role (spectators don't count for anything)
         if {game.impostors::*} contains loop-player:
             add 1 to {_aliveImpostors}
-        else:
+        else if {game.crewmates::*} contains loop-player:
             add 1 to {_alive}
 
     if {_aliveImpostors} = 0:
@@ -303,6 +355,7 @@ function endGame(winner: text):
     if {game.state} is "waiting" or "ending":
         stop
     set {game.state} to "ending"
+    set {_session} to {game.session}
     
     
     
@@ -356,6 +409,10 @@ function endGame(winner: text):
 
     wait 6 seconds
 
+    # /end was used manually (or a new game started) during these 6 seconds: do not end it again
+    if {game.session} is not {_session}:
+        stop
+
     execute console command "end"
 
 
@@ -368,25 +425,34 @@ function updateInventory(p: player):
         if {game.ghosts::*} does not contain {_p}:
             set {_item} to book named getTr("meeting.voteItem")
             set lore of {_item} to getTr("meeting.voteItemLore")
+            set string tag "AmongMCItem" of custom nbt of {_item} to "meeting_vote"
             set slot 4 of {_p}'s inventory to {_item}
     updateCompass({_p})
     updateArmor({_p})
-    if {vent.active.%uuid of {_p}%} is true:
-        set slot 6 of {_p} to compass named getTr("vent.previous")
-        set slot 7 of {_p} to ender pearl named getTr("vent.exit")
-        set slot 8 of {_p} to compass named getTr("vent.next")
+    if {vent.active::%uuid of {_p}%} is true:
+        giveVentItems({_p})
     if {game.state} is "waiting":
-        set slot 0 of {_p}'s inventory to nether star named getTr("color.chooseColor")
+        # Lobby items are identified by an NBT tag ("AmongMCItem")
+        set {_colorItem} to nether star named getTr("color.chooseColor")
+        set string tag "AmongMCItem" of custom nbt of {_colorItem} to "lobby_color"
+        set slot 0 of {_p}'s inventory to {_colorItem}
         # Achievement item in slot 8
         giveAchievementItem({_p})
-        set slot 1 of {_p}'s inventory to leather helmet named getTr("hat.chooseHat")
+        set {_hatItem} to leather helmet named getTr("hat.chooseHat")
+        set string tag "AmongMCItem" of custom nbt of {_hatItem} to "lobby_hat"
+        set slot 1 of {_p}'s inventory to {_hatItem}
         if {_p} is op:
-            set slot 2 of {_p}'s inventory to compass named getTr("config.gameConfig")
+            set {_configItem} to compass named getTr("config.gameConfig")
+            set string tag "AmongMCItem" of custom nbt of {_configItem} to "lobby_config"
+            set slot 2 of {_p}'s inventory to {_configItem}
+    # Impostors get their sabotage items only while the sabotage is loaded (no-op for everybody else)
+    updateSabotageItems({_p})
 
 
 on load:
     if {game.state} is not set:
         set {game.state} to "waiting"
+    delete {game.starting}
 
 
 on step on pressure plate:
@@ -417,9 +483,7 @@ on drop:
 on damage:
     if attacker's gamemode is creative:
         stop
-    if victim is item frame:
-        cancel event
-    if victim is painting:
+    if victim is item frame or glow item frame or painting:
         cancel event
     
 on food level change:
@@ -483,7 +547,7 @@ function getWeightedImpostor(players: players) :: player:
             return loop-value
 
     # Fallback: return random player
-    broadcast "Warning: Weighted impostor selection failed, selecting random player."
+    adminLog("&e[WARN] Weighted impostor selection failed, selecting a random player.")
     if size of {_players::*} > 0:
         return random element out of {_players::*}
 
@@ -518,6 +582,8 @@ function updateTab():
 
 
 
+# The two hardcoded UUIDs below are the two mannequins (NPCs) in the lobby: they are only
+# part of the "players" team (nametag settings) while a match is running.
 function updateNameTags():
     if {game.state} is "running":
         loop all players:

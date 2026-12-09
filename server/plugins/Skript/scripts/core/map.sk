@@ -1,0 +1,147 @@
+
+# MAP DATA: spawn points, vent markers and door markers
+
+function lobbySpawn() :: location:
+    return location(118.5, -58.5, 281.5, world("amongmc"))
+
+# Where players who join while a match is already running are sent (as ghosts)
+function lateJoinSpawn() :: location:
+    return location(118, -59, 215, world("amongmc"))
+
+# ------------------------------------------------------------
+# VENTS
+# registerVent(x, y, z): block coordinates of the vent block itself (the iron trapdoor).
+# The ORDER of the registrations is the order players cycle through the vents.
+# ------------------------------------------------------------
+function registerVent(x: number, y: number, z: number):
+    add location({_x} + 0.5, {_y}, {_z} + 0.5, world("amongmc")) to {ventMarkers::*}
+
+# ------------------------------------------------------------
+# DOORS
+# registerDoor(x, y, z, alongX): block coordinates of the CENTER block of a 3-block door.
+#   alongX = true  -> the 3 blocks are in a row along the X axis (x-1, x, x+1)
+#   alongX = false -> the 3 blocks are in a row along the Z axis (z-1, z, z+1)
+# ------------------------------------------------------------
+function registerDoor(x: number, y: number, z: number, alongX: boolean):
+    set {_cx} to {_x} + 0.5
+    set {_cz} to {_z} + 0.5
+
+    set {_b} to location({_cx}, {_y}, {_cz}, world("amongmc"))
+
+    if {_alongX} is true:
+        set {_a} to location({_cx} - 1, {_y}, {_cz}, world("amongmc"))
+        set {_c} to location({_cx} + 1, {_y}, {_cz}, world("amongmc"))
+    else:
+        set {_a} to location({_cx}, {_y}, {_cz} - 1, world("amongmc"))
+        set {_c} to location({_cx}, {_y}, {_cz} + 1, world("amongmc"))
+
+    add 1 to {doorCount}
+    set {doors::%{doorCount}%::1} to {_a}
+    set {doors::%{doorCount}%::2} to {_b}
+    set {doors::%{doorCount}%::3} to {_c}
+
+    add {_a} to {doorMarkers::*}
+    add {_b} to {doorMarkers::*}
+    add {_c} to {doorMarkers::*}
+
+function loadHardcodedMarkers():
+    registerDoor(88, -60, 220, true)
+    registerDoor(89, -60, 246, true)
+    registerDoor(95, -60, 224, false)
+    registerDoor(105, -60, 232, true)
+    registerDoor(105, -60, 242, true)
+    registerDoor(110, -60, 237, false)
+    registerDoor(114, -60, 202, false)
+    registerDoor(114, -60, 219, false)
+    registerDoor(122, -60, 211, true)
+    registerDoor(122, -60, 227, true)
+
+    registerVent(88, -60, 249)
+    registerVent(94, -60, 227)
+    registerVent(123, -60, 242)
+    registerVent(125, -60, 206)
+    registerVent(128, -60, 214)
+    registerVent(81, -61, 195)
+    stop
+
+on load:
+    delete {ventMarkers::*}
+    delete {doorMarkers::*}
+    delete {doors::*}
+    delete {doorCount}
+
+    loadHardcodedMarkers()
+
+    if size of {ventMarkers::*} = 0:
+        scanVents()
+
+    if {doorCount} is not set:
+        scanDoors()
+
+# Scans the map for vents (iron trapdoors at y -60, then at y -61) and prints a registerVent() line for each
+function scanVents():
+    send "[AmongMC] No hardcoded vents found: scanning the map. Paste these lines into loadHardcodedMarkers() (core/map.sk):" to console
+
+    loop 55 times:
+        set {_x} to 75 + loop-number
+
+        loop 70 times:
+            set {_z} to 190 + loop-number-2
+
+            set {_loc} to location({_x} + 0.5, -60, {_z} + 0.5, world("amongmc"))
+
+            if block at {_loc} is iron trapdoor:
+                registerVent({_x}, -60, {_z})
+                send "    registerVent(%{_x}%, -60, %{_z}%)" to console
+
+    loop 55 times:
+        set {_x} to 75 + loop-number
+
+        loop 70 times:
+            set {_z} to 190 + loop-number-2
+
+            set {_loc} to location({_x} + 0.5, -61, {_z} + 0.5, world("amongmc"))
+
+            if block at {_loc} is iron trapdoor:
+                registerVent({_x}, -61, {_z})
+                send "    registerVent(%{_x}%, -61, %{_z}%)" to console
+
+# Scans the map for 3-block netherite doors (y -60) and prints a registerDoor() line for each
+function scanDoors():
+    send "[AmongMC] No hardcoded doors found: scanning the map. Paste these lines into loadHardcodedMarkers() (core/map.sk):" to console
+
+    loop 55 times:
+        set {_x} to 75 + loop-number
+
+        loop 70 times:
+            set {_z} to 190 + loop-number-2
+
+            set {_loc} to location({_x} + 0.5, -60, {_z} + 0.5, world("amongmc"))
+
+            if block at {_loc} is not netherite block:
+                continue
+
+            set {_left} to location({_x} - 1 + 0.5, -60, {_z} + 0.5, world("amongmc"))
+
+            if block at {_left} is not netherite block:
+
+                set {_mid} to location({_x} + 1 + 0.5, -60, {_z} + 0.5, world("amongmc"))
+                set {_right} to location({_x} + 2 + 0.5, -60, {_z} + 0.5, world("amongmc"))
+
+                if block at {_mid} is netherite block:
+                    if block at {_right} is netherite block:
+                        registerDoor({_x} + 1, -60, {_z}, true)
+                        send "    registerDoor(%{_x} + 1%, -60, %{_z}%, true)" to console
+                        continue
+
+            set {_back} to location({_x} + 0.5, -60, {_z} - 1 + 0.5, world("amongmc"))
+
+            if block at {_back} is not netherite block:
+
+                set {_mid} to location({_x} + 0.5, -60, {_z} + 1 + 0.5, world("amongmc"))
+                set {_front} to location({_x} + 0.5, -60, {_z} + 2 + 0.5, world("amongmc"))
+
+                if block at {_mid} is netherite block:
+                    if block at {_front} is netherite block:
+                        registerDoor({_x}, -60, {_z} + 1, false)
+                        send "    registerDoor(%{_x}%, -60, %{_z} + 1%, false)" to console

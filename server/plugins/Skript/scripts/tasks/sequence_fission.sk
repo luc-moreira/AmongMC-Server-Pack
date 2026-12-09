@@ -56,10 +56,15 @@ on inventory click:
 
         if {fission.next.%uuid of player%} = 11:
 
+            set {_gameSession} to {game.session}
+
             wait 5 ticks
 
             close player's inventory
-            advanceTaskStep(player, "sequence_fission")
+
+            # The game may have been reset during the wait
+            if {_gameSession} is {game.session}:
+                advanceTaskStep(player, "sequence_fission")
 
         stop
 

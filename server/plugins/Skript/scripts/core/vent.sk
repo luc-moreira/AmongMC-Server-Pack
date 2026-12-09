@@ -1,9 +1,9 @@
 on jump:
-    if {vent.active.%uuid of player%} is true:
+    if {vent.active::%uuid of player%} is true:
         cancel event
 
 on player move:
-    if {vent.active.%uuid of player%} is true:
+    if {vent.active::%uuid of player%} is true:
         cancel event
 
 
@@ -28,7 +28,7 @@ on sneak toggle:
     if player is sneaking:
         stop
 
-    if {vent.active.%uuid of player%} is true:
+    if {vent.active::%uuid of player%} is true:
         stop
 
     if {game.state} is "meeting":
@@ -36,8 +36,8 @@ on sneak toggle:
 
     loop {ventMarkers::*}:
         if distance between location of player and loop-value <= 1.2:
-            set {vent.active.%uuid of player%} to true
-            set {vent.index.%uuid of player%} to loop-index parsed as number
+            set {vent.active::%uuid of player%} to true
+            set {vent.index::%uuid of player%} to loop-index parsed as number
             updateInventory(player)
             wait 5 ticks
             hide player from all players
@@ -52,9 +52,7 @@ on sneak toggle:
             send "" to player
             send getTr("vent.entered4") to player
 
-            set slot 6 of player to compass named getTr("vent.previous")
-            set slot 7 of player to ender pearl named getTr("vent.exit")
-            set slot 8 of player to compass named getTr("vent.next")
+            giveVentItems(player)
 
             play sound "block.iron_trapdoor.close" with volume 1 and pitch 1 to player
 
@@ -64,76 +62,75 @@ on sneak toggle:
             stop
 
 on right click:
-    if {vent.active.%uuid of player%} is not true:
+    if {vent.active::%uuid of player%} is not true:
         stop
 
     cancel event
 
-    if name of player's tool is getTr("vent.previous"):
-        add 1 to {vent.index.%uuid of player%}
-        if {vent.index.%uuid of player%} > size of {ventMarkers::*}:
-            set {vent.index.%uuid of player%} to 1
-        set {_loc} to {ventMarkers::%{vent.index.%uuid of player%}%}
-        add 1 to y-coordinate of {_loc}
-        teleport player to {_loc}
-        set {_look} to {_loc}
-        set {_test} to {_loc}
-        add 1 to x-coordinate of {_test}
-        if block at {_test} is air:
-            add 0.5 to x-coordinate of {_look}
-        set {_test} to {_loc}
-        remove 1 from x-coordinate of {_test}
-        if block at {_test} is air:
-            remove 0.5 from x-coordinate of {_look}
-        set {_test} to {_loc}
-        add 1 to z-coordinate of {_test}
-        if block at {_test} is air:
-            add 0.5 to z-coordinate of {_look}
-        set {_test} to {_loc}
-        remove 1 from z-coordinate of {_test}
-        if block at {_test} is air:
-            remove 0.5 from z-coordinate of {_look}
-        make player face {_look}
-        play sound "block.iron_trapdoor.open" with volume 1 and pitch 1 to player
-        play sound "block.iron_trapdoor.close" with volume 1 and pitch 1 to player
+    if player's tool is air:
+        stop
+    set {_itemTag} to string tag "AmongMCItem" of custom nbt of player's tool
+
+    if {_itemTag} is "vent_previous":
+        add 1 to {vent.index::%uuid of player%}
+        if {vent.index::%uuid of player%} > size of {ventMarkers::*}:
+            set {vent.index::%uuid of player%} to 1
+        ventTeleport(player)
         stop
 
-    if name of player's tool is getTr("vent.next"):
-        remove 1 from {vent.index.%uuid of player%}
-        if {vent.index.%uuid of player%} < 1:
-            set {vent.index.%uuid of player%} to size of {ventMarkers::*}
-        set {_loc} to {ventMarkers::%{vent.index.%uuid of player%}%}
-        add 1 to y-coordinate of {_loc}
-        teleport player to {_loc}
-        set {_look} to {_loc}
-        set {_test} to {_loc}
-        add 1 to x-coordinate of {_test}
-        if block at {_test} is air:
-            add 0.5 to x-coordinate of {_look}
-        set {_test} to {_loc}
-        remove 1 from x-coordinate of {_test}
-        if block at {_test} is air:
-            remove 0.5 from x-coordinate of {_look}
-        set {_test} to {_loc}
-        add 1 to z-coordinate of {_test}
-        if block at {_test} is air:
-            add 0.5 to z-coordinate of {_look}
-        set {_test} to {_loc}
-        remove 1 from z-coordinate of {_test}
-        if block at {_test} is air:
-            remove 0.5 from z-coordinate of {_look}
-        make player face {_look}
-        play sound "block.iron_trapdoor.open" with volume 1 and pitch 1 to player
-        play sound "block.iron_trapdoor.close" with volume 1 and pitch 1 to player
+    if {_itemTag} is "vent_next":
+        remove 1 from {vent.index::%uuid of player%}
+        if {vent.index::%uuid of player%} < 1:
+            set {vent.index::%uuid of player%} to size of {ventMarkers::*}
+        ventTeleport(player)
         stop
 
-    if name of player's tool is getTr("vent.exit"):
-        delete {vent.active.%uuid of player%}
-        delete {vent.index.%uuid of player%}
+    if {_itemTag} is "vent_exit":
+        delete {vent.active::%uuid of player%}
+        delete {vent.index::%uuid of player%}
         reveal player to all players
         updateSpeed(player)
         clear slot 6 of player
         clear slot 7 of player
         clear slot 8 of player
         updateArmor(player)
+        updateSabotageItems(player)
         play sound "block.iron_trapdoor.open" with volume 1 and pitch 1 to player
+
+# Gives the 3 vent navigation items (identified by their "AmongMCItem" NBT tag, not by name)
+function giveVentItems(p: player):
+    set {_previous} to compass named getTr("vent.previous")
+    set string tag "AmongMCItem" of custom nbt of {_previous} to "vent_previous"
+    set {_exit} to ender pearl named getTr("vent.exit")
+    set string tag "AmongMCItem" of custom nbt of {_exit} to "vent_exit"
+    set {_next} to compass named getTr("vent.next")
+    set string tag "AmongMCItem" of custom nbt of {_next} to "vent_next"
+    set slot 6 of {_p} to {_previous}
+    set slot 7 of {_p} to {_exit}
+    set slot 8 of {_p} to {_next}
+
+# Moves the player to the vent at their current {vent.index} and makes them face away from the nearest wall
+function ventTeleport(p: player):
+    set {_loc} to {ventMarkers::%{vent.index::%uuid of {_p}%}%}
+    add 1 to y-coordinate of {_loc}
+    teleport {_p} to {_loc}
+    set {_look} to {_loc}
+    set {_test} to {_loc}
+    add 1 to x-coordinate of {_test}
+    if block at {_test} is air:
+        add 0.5 to x-coordinate of {_look}
+    set {_test} to {_loc}
+    remove 1 from x-coordinate of {_test}
+    if block at {_test} is air:
+        remove 0.5 from x-coordinate of {_look}
+    set {_test} to {_loc}
+    add 1 to z-coordinate of {_test}
+    if block at {_test} is air:
+        add 0.5 to z-coordinate of {_look}
+    set {_test} to {_loc}
+    remove 1 from z-coordinate of {_test}
+    if block at {_test} is air:
+        remove 0.5 from z-coordinate of {_look}
+    make {_p} face {_look}
+    play sound "block.iron_trapdoor.open" with volume 1 and pitch 1 to {_p}
+    play sound "block.iron_trapdoor.close" with volume 1 and pitch 1 to {_p}
